@@ -69,7 +69,7 @@
       playTitle: '눈치 싸움!', playSub: '아무 때나 눌러서 다음 숫자를 가져가요.<br>같이 누르면 둘 다 탈락, 끝까지 안 누르고 혼자 남아도 탈락!',
       next: '다음 숫자', mineNum: '내 숫자', tapNow: '누르기', waitOthers: '다른 사람을 기다리는 중…', secLeft: (s) => `${s}초`,
       watching: '지금은 구경 중이에요. 다음 판부터 참여해요!',
-      endCollide: '동시에 눌렀어요!', endLast: '마지막 한 명!', endTimeout: '시간 종료!',
+      endCollide: '동시에 눌렀어요!', endLast: '마지막 한 명!', endTimeout: '시간 종료!', endGone: '나간 사람이 있어요!', subGone: '누르지 않고 나간 사람이 탈락했어요',
       subCollide: '같은 숫자를 가져가려다 둘 다 걸렸어요', subLast: '끝까지 버티다 혼자 남았어요', subTimeout: '끝내 누르지 못했어요',
       youWin: '살아남았어요!', youLose: '걸렸어요…', order: '누른 순서', nobody: '아무도 누르지 않았어요',
       againBtn: '한 판 더', toLobby: '로비로', players: (n) => `참가자 ${n}명`, youTag: '나', none: '-' },
@@ -78,7 +78,7 @@
       playTitle: '空気読み勝負！', playSub: '好きなタイミングで押して次の数字を取ります。<br>同時に押すと両方アウト、最後の1人になってもアウト！',
       next: '次の数字', mineNum: '自分の数字', tapNow: '押す', waitOthers: 'みんなを待っています…', secLeft: (s) => `${s}秒`,
       watching: '今は見学中です。次の回から参加します！',
-      endCollide: '同時に押しました！', endLast: '最後の1人！', endTimeout: '時間切れ！',
+      endCollide: '同時に押しました！', endLast: '最後の1人！', endTimeout: '時間切れ！', endGone: '退出した人がいます！', subGone: '押さずに退出した人がアウトです',
       subCollide: '同じ数字を取ろうとして、2人ともアウト', subLast: '最後まで我慢して1人残りました', subTimeout: '最後まで押せませんでした',
       youWin: '生き残りました！', youLose: 'アウト…', order: '押した順番', nobody: '誰も押しませんでした',
       againBtn: 'もう一回', toLobby: 'ロビーへ', players: (n) => `参加者 ${n}人`, youTag: '自分', none: '-' },
@@ -111,7 +111,7 @@
   $('logoSlot').outerHTML = NG.logoHTML(true);
   NG.applyText(); $('codeChip').textContent = code; NG.bindCodeChip($('codeChip'), code);
   const leave = async () => { try { await room.leave(); } catch {} location.href = 'index.html'; };
-  NG.bindLogo(document, () => room.leave());
+  NG.bindLogo(document, () => room.leave()); NG.touchProfile(GAME);
   $('leaveBtn').addEventListener('click', leave);
 
   // ───── 방장: 시작과 판정
@@ -126,8 +126,8 @@
   // 게임 중단(방장): 대기실로 돌아가고 이 판은 랭킹·뱃지를 기록하지 않음
   const stopper = NG.bindStop(room, { btn: $('stopBtn'), playing: () => state.phase === 'play',
     stop: (keep) => { room.ref.child('press').remove().catch(() => {}); myPress = 0; room.pushState({ ...fresh(), ...keep }); } });
-  function finish(st, losers, reason, gs) {
-    room.pushState({ ...st, phase: 'end', losers, reason, col: reason === 'collide' ? losers : [], order: gs.filter(g => g.ids.length === 1).map(g => g.ids[0]) });
+  function finish(st, losers, reason, gs, col = []) {
+    room.pushState({ ...st, phase: 'end', losers, reason, col, order: gs.filter(g => g.ids.length === 1).map(g => g.ids[0]) });
     const o = arr(st.cands);
     NG.recordTeam(GAME, o, o.filter(id => !losers.includes(id)));
   }
@@ -135,16 +135,15 @@
     if (!room.isHost) return;
     const st = room.state; if (!st || st.phase !== 'play') return;
     const ids = arr(st.cands), p = press[st.gid] || {}, now = NG.now(), gs = groups(p, ids);
-    const live = ids.filter(id => room.players[id]);
-    if (live.length < 2) { if (now > st.endAt) finish(st, [], 'timeout', gs); return; }
+    const wait = ids.filter(id => p[id] == null), rest = wait.filter(id => room.present(id, 5)), gone = wait.filter(id => !rest.includes(id));   // gone: 안 누르고 나간 사람 → 패배
     for (const g of gs) {
       if (now < g.t0 + WINDOW + GRACE) return;             // 아직 확정 전 — 조금 더 기다린다
-      if (g.ids.length > 1) return finish(st, g.ids, 'collide', gs);
+      if (g.ids.length > 1) return finish(st, [...g.ids, ...gone], 'collide', gs, g.ids);
     }
-    const rest = live.filter(id => p[id] == null);
+    if (gone.length && rest.length <= 1) return finish(st, gone, 'gone', gs);
     if (rest.length === 1) return finish(st, rest, 'last', gs);
     if (rest.length === 0) { const last = gs[gs.length - 1]; return finish(st, last ? last.ids : [], 'last', gs); }
-    if (now > st.endAt) return finish(st, rest, 'timeout', gs);
+    if (now > st.endAt) return finish(st, wait, 'timeout', gs);
   }
   room.setHostLoop(() => check());
   const cdLeft = () => state.phase === 'play' && state.startAt ? Math.max(0, Math.ceil((state.startAt - NG.now()) / 1000)) : 0;
@@ -212,14 +211,14 @@
     else if (ph === 'end') {
       const losers = arr(st.losers), lost = losers.includes(me()), inGame = cands().includes(me());
       const r = st.reason || 'timeout';
-      view.insertAdjacentHTML('beforeend', `<div class="card qcard"><div class="big-ic">${NG.icon(r === 'collide' ? 'bolt' : r === 'last' ? 'nunchi' : 'moon', 48)}</div><div class="q">${t(r === 'collide' ? 'endCollide' : r === 'last' ? 'endLast' : 'endTimeout')}</div><div class="sub">${t(r === 'collide' ? 'subCollide' : r === 'last' ? 'subLast' : 'subTimeout')}</div>${inGame ? `<div class="lbl" style="color:${lost ? 'var(--pink)' : 'var(--mint)'};font-size:14px">${t(lost ? 'youLose' : 'youWin')}</div>` : ''}</div>`);
+      view.insertAdjacentHTML('beforeend', `<div class="card qcard"><div class="big-ic">${NG.icon(r === 'collide' ? 'bolt' : r === 'last' ? 'nunchi' : 'moon', 48)}</div><div class="q">${t(r === 'collide' ? 'endCollide' : r === 'last' ? 'endLast' : r === 'gone' ? 'endGone' : 'endTimeout')}</div><div class="sub">${t(r === 'collide' ? 'subCollide' : r === 'last' ? 'subLast' : r === 'gone' ? 'subGone' : 'subTimeout')}</div>${inGame ? `<div class="lbl" style="color:${lost ? 'var(--pink)' : 'var(--mint)'};font-size:14px">${t(lost ? 'youLose' : 'youWin')}</div>` : ''}</div>`);
       const order = arr(st.order);
       if (order.length || r === 'timeout') view.insertAdjacentHTML('beforeend', `<div class="note">${order.length ? t('order') : t('nobody')}</div>`);
       const g = NG.el('div', 'grid');
       for (const id of cands()) {
         const i = order.indexOf(id), out = losers.includes(id);
         const b = NG.el('div', 'pbtn pxb' + (out ? ' out' : '') + (id === me() ? ' me2' : ''));
-        b.innerHTML = `<span class="num${i < 0 ? ' wait' : ''}">${i < 0 ? (out && r === 'collide' ? '!' : t('none')) : i + 1}</span>${person(id, 32)}<span class="nm">${esc(room.nameOf(id))}</span>`;
+        b.innerHTML = `<span class="num${i < 0 ? ' wait' : ''}">${i < 0 ? (arr(st.col).includes(id) ? '!' : t('none')) : i + 1}</span>${person(id, 32)}<span class="nm">${esc(room.nameOf(id))}</span>`;
         g.appendChild(b);
       }
       view.appendChild(g);
@@ -235,7 +234,7 @@
     if (!NG.Badge || !state.gid || badgeGid === state.gid) return; badgeGid = state.gid;
     if (!cands().includes(me())) return;
     const losers = arr(state.losers), lost = losers.includes(me()), r = state.reason;
-    NG.Badge.run({ n_plays: 1, n_wins: !lost, n_collide: lost && r === 'collide', n_last: lost && r === 'last',
+    NG.Badge.run({ n_plays: 1, n_wins: !lost, n_collide: arr(state.col).includes(me()), n_last: lost && r === 'last',
       n_first: !lost && arr(state.order)[0] === me(), n_freeze: lost && r === 'timeout' });
   }
   room.on('state', (s) => {

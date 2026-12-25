@@ -162,6 +162,7 @@
     <div class="logo-big"><i data-ic="pad" data-size="64"></i><span class="logo-t">DIDI <b>GAMES</b></span></div>
     <p class="desc" data-t="appDesc"></p>
     <div class="field"><label data-t="nickLabel"></label><input id="nickInput" class="nick" maxlength="10" data-tph="nickPh" autocomplete="off" enterkeyhint="go"></div>
+    <div class="field" id="pinField"><label data-t="pinLabel"></label><input id="pinInput" class="nick" type="password" inputmode="numeric" maxlength="4" data-tph="pinPh" autocomplete="off" enterkeyhint="go"></div>
     <div class="field"><label data-t="avLabel"></label><div class="avpick" id="avPick"></div></div>
     <button class="btn-main" id="enterBtn" style="width:100%;padding:14px" data-t="enter"></button>
     <div class="warn" id="gateWarn" style="margin-top:14px"></div>
@@ -246,10 +247,10 @@
 <script>
 (() => {
   NG.addT({
-    ko: { tabGames: '게임', tabRooms: '열린 방', tabRank: '랭킹', appDesc: '친구들과 폰으로 즐기는 미니게임 모음!<br>닉네임과 캐릭터를 정하고 들어오세요.', notFound: '그 코드의 방을 찾을 수 없어요. 코드를 확인해 주세요.',
+    ko: { pinLabel: '비밀번호 (선택)', pinPh: '숫자 4자리', pinRule: '비밀번호는 숫자 4자리예요.', pinNeed: '비밀번호가 걸린 닉네임이에요. 내 닉네임이면 비밀번호를 입력해 주세요.', pinWrong: '비밀번호가 달라요.', tabGames: '게임', tabRooms: '열린 방', tabRank: '랭킹', appDesc: '친구들과 폰으로 즐기는 미니게임 모음!<br>닉네임과 캐릭터를 정하고 들어오세요.', notFound: '그 코드의 방을 찾을 수 없어요. 코드를 확인해 주세요.',
       myRec: '내 기록', newRoom: '새 방 만들기', playNow: '바로 시작', makeRoom: '방 만들기', startNow: '시작하기', langAny: '언어 달라도 가능', langSame: '같은 언어끼리만', secMulti: '멀티 게임', secMultiSub: '방을 만들고 친구와 함께', secSolo: '1인 게임', secSoloSub: '혼자서 기록 도전',
       hideMe: '내 접속 숨기기', hiddenNote: '지금은 접속 중 목록에 내가 보이지 않아요. 게임 방 안과 랭킹에는 그대로 보여요.', people: (a, b) => a === b ? `${a}명` : `${a}~${b}명`, solo: '혼자', edit: '변경', rankLabelPlays: '판' },
-    ja: { tabGames: 'ゲーム', tabRooms: '部屋', tabRank: 'ランキング', appDesc: '友達とスマホで遊ぶミニゲーム集！<br>ニックネームとキャラを決めて入ろう。', notFound: 'そのコードの部屋が見つかりません。コードを確認してください。',
+    ja: { pinLabel: 'パスワード（任意）', pinPh: '数字4桁', pinRule: 'パスワードは数字4桁です。', pinNeed: 'パスワード付きのニックネームです。自分のものならパスワードを入力してください。', pinWrong: 'パスワードが違います。', tabGames: 'ゲーム', tabRooms: '部屋', tabRank: 'ランキング', appDesc: '友達とスマホで遊ぶミニゲーム集！<br>ニックネームとキャラを決めて入ろう。', notFound: 'そのコードの部屋が見つかりません。コードを確認してください。',
       myRec: '自分の記録', newRoom: '部屋を作る', playNow: 'すぐ遊ぶ', makeRoom: '部屋を作る', startNow: 'スタート', langAny: '言語が違ってもOK', langSame: '同じ言語同士のみ', secMulti: 'マルチゲーム', secMultiSub: '部屋を作って友達と', secSolo: 'ひとりゲーム', secSoloSub: 'ひとりで記録に挑戦',
       hideMe: '自分を非表示にする', hiddenNote: '今は接続中リストに表示されません。ゲームの部屋とランキングにはそのまま表示されます。', people: (a, b) => a === b ? `${a}人` : `${a}〜${b}人`, solo: 'ひとり', edit: '変更', rankLabelPlays: '回' },
   });
@@ -280,14 +281,22 @@
       b.addEventListener('click', () => { avSel = i; renderAvPick(); }); w.appendChild(b);
     });
   }
-  function enter() {
+  const gateWarn = (k) => { $('gateWarn').textContent = k ? NG.t(k) : ''; $('gateWarn').classList.toggle('on', !!k); };
+  if (!NG.pinOK) $('pinField').classList.add('hidden');
+  let entering = false;
+  async function enter() {
     const n = $('nickInput').value.trim();
     if (!n) { $('gateWarn').textContent = NG.t('needNick'); $('gateWarn').classList.add('on'); return; }
     if ([...n].length < 2) { $('gateWarn').textContent = NG.t('nickRule'); $('gateWarn').classList.add('on'); return; }
+    const pin = $('pinInput').value.trim(); if (pin && !/^[0-9]{4}$/.test(pin)) return gateWarn('pinRule');
+    if (entering) return; entering = true; $('enterBtn').disabled = true;
+    let r = 'ok'; try { r = await NG.checkPin(n, pin); } catch {} entering = false; $('enterBtn').disabled = false;
+    if (r !== 'ok') { gateWarn(r === 'need' ? 'pinNeed' : 'pinWrong'); $('pinInput').focus(); return; }
+    gateWarn(null); $('pinInput').value = '';
     NG.login(n, avSel); if (NG.Badge) NG.Badge.load(); $('gateNick').classList.add('hidden'); showLobby();
   }
   $('enterBtn').addEventListener('click', enter);
-  $('nickInput').addEventListener('keydown', e => { if (e.key === 'Enter') enter(); });
+  for (const id of ['nickInput', 'pinInput']) $(id).addEventListener('keydown', e => { if (e.key === 'Enter') enter(); });
   $('meChip').addEventListener('click', () => { $('nickInput').value = NG.me ? NG.me.name : ''; avSel = NG.me ? NG.me.av : 0; renderAvPick(); $('lobby').classList.add('hidden'); $('gateNick').classList.remove('hidden'); });
 
   // ── 보유 뱃지 버튼 (PC: 언어 버튼 왼쪽 / 폰: 닉네임 줄 오른쪽 끝)
@@ -358,14 +367,14 @@
     if (!NG.db || roomsOff) return;
     const ref = NG.db.ref('lobby');
     const fn = (s) => {
-      const all = s.val() || {}; const now = Date.now();
-      const list = Object.values(all).filter(r => r && r.game && NG.game(r.game) && NG.game(r.game).type !== 'solo' && now - (r.updatedAt || 0) < 3 * 3600 * 1000).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+      const all = s.val() || {}; const now = NG.now();
+      const list = Object.values(all).filter(r => r && r.game && NG.game(r.game) && NG.game(r.game).type !== 'solo' && /^[A-Z0-9]{4}$/.test(r.code) && now - (r.updatedAt || 0) < 3 * 3600 * 1000).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
       $('roomCount').textContent = list.length; $('roomCount').classList.toggle('zero', !list.length);
       const w = $('rooms'); w.innerHTML = '';
       if (!list.length) { w.appendChild(NG.el('div', 'empty pxb', NG.t('noRooms'))); return; }
       for (const r of list) {
         const g = NG.game(r.game); const row = NG.el('div', 'rroom pxb');
-        row.innerHTML = `<span class="ic${g.anchor === 'bottom' ? ' btm' : ''}" style="background:${g.bg || ''}">${NG.icon(g.icon, 32)}</span><span class="info"><b>${g.name[NG.ui]}</b><small><span><span class="dot ${r.phase === 'playing' ? 'play' : ''}"></span>${NG.t(r.phase === 'playing' ? 'phase_playing' : 'phase_lobby')}</span><span>${NG.avatarSVG(r.hostAv, 16)} ${NG.t('hostTag', escapeHtml(r.hostName || '?'))}</span><span>${NG.t('rooms_people', r.count || 0, r.max || g.max)}</span><span>${g.anyLang ? NG.icon('globe', 14) : (r.lang === 'ja' ? '🇯🇵' : '🇰🇷')}</span></small></span><span class="code">${r.code}</span>`;
+        row.innerHTML = `<span class="ic${g.anchor === 'bottom' ? ' btm' : ''}" style="background:${g.bg || ''}">${NG.icon(g.icon, 32)}</span><span class="info"><b>${g.name[NG.ui]}</b><small><span><span class="dot ${r.phase === 'playing' ? 'play' : ''}"></span>${NG.t(r.phase === 'playing' ? 'phase_playing' : 'phase_lobby')}</span><span>${NG.avatarSVG(r.hostAv, 16)} ${NG.t('hostTag', escapeHtml(r.hostName || '?'))}</span><span>${NG.t('rooms_people', +r.count || 0, +r.max || g.max)}</span><span>${g.anyLang ? NG.icon('globe', 14) : (r.lang === 'ja' ? '🇯🇵' : '🇰🇷')}</span></small></span><span class="code">${r.code}</span>`;
         row.addEventListener('click', () => goRoom(r.code, r.game));
         w.appendChild(row);
       }
@@ -413,10 +422,18 @@
     const w = $('rankTabs'); w.innerHTML = '';
     for (const g of NG.GAMES.filter(g => g.rank)) { const b = NG.el('button', g.id === rankGame ? 'on' : ''); b.innerHTML = `${NG.icon(g.icon, 16)}${(g.rankName || g.name)[NG.ui]}`; b.addEventListener('click', () => { rankGame = g.id; renderRankTabs(); loadRank(); }); w.appendChild(b); }
   }
+  let rankReq = 0;
   async function loadRank() {
-    const g = NG.game(rankGame); const w = $('rank'); w.innerHTML = '';
+    const req = ++rankReq, g = NG.game(rankGame), w = $('rank'); w.innerHTML = '';   // 탭을 빠르게 바꾸면 늦게 도착한 이전 목록은 버린다
     const field = g.rank.field, asc = !!g.rank.asc;
-    const rows = await NG.leaderboard(g.id, field, 20, asc);
+    let rows, mineRow = null;
+    try {
+      rows = await NG.leaderboard(g.id, field, 20, asc);
+      if (!rows.some(r => r.uid === NG.me.uid)) mineRow = await NG.myStats(g.id);
+      // 예전 기록 중 이름이 저장되지 않은 것은 프로필에서 채운다
+      await Promise.all(rows.filter(r => !r.name).map(async (r) => { const u = (await NG.db.ref('users/' + r.uid).once('value')).val(); if (u) { r.name = u.name; r.av = u.av; } }));
+    } catch { if (req === rankReq) w.appendChild(NG.el('div', 'empty pxb', NG.t('noServerText'))); return; }
+    if (req !== rankReq) return;
     if (!rows.length) { w.appendChild(NG.el('div', 'empty pxb', NG.t('rankEmpty'))); return; }
     const mk = (r, i, pin) => {
       const row = NG.el('div', 'rrow pxb' + (r.uid === NG.me.uid ? ' me' : '') + (pin ? ' pin' : ''));
@@ -431,7 +448,7 @@
     // 내 순위와 기록을 맨 위에 고정 (20위 밖이면 순위 없이 기록만)
     const mi = rows.findIndex(r => r.uid === NG.me.uid);
     if (mi >= 0) w.appendChild(mk(rows[mi], mi, true));
-    else { try { const s = await NG.myStats(g.id); if (s && s[field] != null) w.appendChild(mk({ ...s, uid: NG.me.uid, name: NG.me.name, av: NG.me.av }, -1, true)); } catch {} }
+    else if (mineRow && mineRow[field] != null) w.appendChild(mk({ ...mineRow, uid: NG.me.uid, name: NG.me.name, av: NG.me.av }, -1, true));
     rows.forEach((r, i) => w.appendChild(mk(r, i)));
   }
 
@@ -439,7 +456,11 @@
   function refreshText() { NG.applyText(); renderHide(); renderBadgeBtn(); $('langNow').textContent = $('langNow2').textContent = NG.ui === 'ja' ? '日本語' : '한국어'; document.documentElement.lang = NG.ui; renderAvPick(); if (!$('lobby').classList.contains('hidden')) { renderGames(); renderRankTabs(); loadRank(); if (roomsOff) { roomsOff(); roomsOff = null; } watchRooms(); } }
   refreshText();
   if (!hasLang) $('gateLang').classList.remove('hidden');
-  else if (NG.me) showLobby();
+  else if (NG.me) {
+    showLobby();
+    // 다른 기기에서 이 닉네임에 비밀번호를 걸었으면 이 기기에서도 한 번 확인
+    NG.checkPin(NG.me.name).then(r => { if (r === 'ok') return; $('nickInput').value = NG.me.name; $('lobby').classList.add('hidden'); $('gateNick').classList.remove('hidden'); gateWarn('pinNeed'); });
+  }
   else { $('gateNick').classList.remove('hidden'); }
 })();
 </script>

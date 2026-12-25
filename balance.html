@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#120f1d">
+<title>DIDI Games</title>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="common.css">
+<style>
+  /* 밸런스 게임 — 둘 중 하나 고르기. 공개할 때 저울이 많이 고른 쪽으로 기운다 */
+  .opts { display: grid; grid-template-columns: 1fr; gap: 16px; padding: 3px; flex: 1; align-content: center; }
+  .opt { min-height: 118px; padding: 16px; margin: 0; font-size: clamp(19px, 5.4vw, 24px); line-height: 1.45; word-break: keep-all; color: #fff; --dp: 9px; }
+  .opt.a, .side-h.a { background: #2f4fa8; } .opt.a { --dc: #14234f; } .opt.b, .side-h.b { background: #8a5510; } .opt.b { --dc: #40270a; }
+  .opt.on { --bc: var(--yellow); } .opt.dim { opacity: .4; } .opt:disabled:not(.dim) { opacity: 1; }
+  .vs { text-align: center; font-size: 20px; font-weight: 700; color: var(--yellow); text-shadow: 3px 3px 0 var(--ink); line-height: 1; }
+  .scale { position: relative; width: 324px; max-width: 100%; margin: 0 auto; line-height: 0; }
+  .scale > svg { width: 100%; height: auto; display: block; }
+  .pan { position: absolute; width: 40.8%; display: flex; flex-wrap: wrap-reverse; justify-content: center; align-content: flex-start; transform: translate(-50%, -100%); }
+  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; padding: 3px; }
+  .side-h { padding: 12px 10px; text-align: center; color: #fff; font-weight: 700; font-size: 15px; line-height: 1.45; word-break: keep-all; min-height: 68px; display: flex; flex-direction: column; justify-content: center; gap: 2px; }
+  .side-h.mine { --bc: var(--yellow); } .side-h small { font-size: 13px; }
+  .names { display: flex; flex-wrap: wrap; gap: 6px 8px; justify-content: center; padding: 12px 0 0; font-size: 13px; line-height: 1.5; } .names b { color: var(--yellow); }
+  .duo { display: flex; align-items: center; justify-content: center; gap: 18px; } .duo .pct { font-size: 34px; font-weight: 700; color: var(--yellow); text-shadow: 3px 3px 0 var(--ink); line-height: 1; min-width: 92px; }
+  .meter { width: 84px; height: 10px; background: var(--ink); position: relative; flex-shrink: 0; } .meter i { position: absolute; inset: 0 auto 0 0; background: var(--mint); }
+  @media (min-width: 761px) { .opts { grid-template-columns: 1fr auto 1fr; align-items: stretch; align-content: center; } .opt { min-height: 220px; } .vs { align-self: center; } }
+</style>
+</head>
+<body>
+<script src="common.js"></script>
+<script src="badges.js"></script>
+<script src="party.js"></script>
+<script>
+(() => {
+  if (!NG.requireLogin()) return;
+  // 문제: 'A / B | 일본어 A / B'. 줄 순서가 곧 문제 번호라 언어가 달라도 같은 문제를 본다. 새 문제는 맨 아래에 추가.
+  const QS = `
+평생 여름 / 평생 겨울 | 一生ずっと夏 / 一生ずっと冬
+하늘을 나는 능력 / 투명해지는 능력 | 空を飛ぶ能力 / 透明になる能力
+과거로 가기 / 미래로 가기 | 過去へ行く / 未来へ行く
+산으로 여행 / 바다로 여행 | 山へ旅行 / 海へ旅行
+강아지 / 고양이 | 犬 / 猫
+탕수육 부먹 / 탕수육 찍먹 | 酢豚のソースはかける / 酢豚のソースはつける
+민트초코 좋아 / 민트초코 싫어 | チョコミント好き / チョコミント苦手
+평생 라면 금지 / 평생 치킨 금지 | 一生ラーメン禁止 / 一生フライドチキン禁止
+아침형 인간 / 저녁형 인간 | 朝型人間 / 夜型人間
+전화가 편해 / 문자가 편해 | 電話が楽 / メッセージが楽
+계획 다 짠 여행 / 즉흥 여행 | 計画どおりの旅行 / 気ままな旅行
+일주일 폰 없이 / 일주일 친구 없이 | 1週間スマホなし / 1週間友達なし
+영화관에서 보기 / 집에서 보기 | 映画館で見る / 家で見る
+단짠 / 맵단 | 甘じょっぱい / 甘辛い
+커피 / 차 | コーヒー / お茶
+아이스크림 / 케이크 | アイス / ケーキ
+비 오는 날 집에 있기 / 눈 오는 날 산책하기 | 雨の日に家で過ごす / 雪の日に散歩する
+도시에서 살기 / 시골에서 살기 | 都会に住む / 田舎に住む
+친구 여러 명과 파티 / 친한 친구와 단둘이 | 大勢でパーティー / 親友と2人きり
+노래 잘하기 / 춤 잘 추기 | 歌がうまい / ダンスがうまい
+모든 언어 말하기 / 모든 동물과 말하기 | すべての言語を話す / すべての動物と話す
+무인도에서 한 달 / 유령의 집에서 하루 | 無人島で1か月 / お化け屋敷で1日
+평생 양치 안 해도 깨끗 / 평생 머리 안 감아도 깨끗 | 一生歯みがき不要 / 一生シャンプー不要
+10년 젊어지기 / 10억 받기 | 10歳若返る / 1億円もらう
+스포일러 듣고 보기 / 결말 못 보기 | ネタバレ後に見る / 結末だけ見られない
+주 4일 10시간 근무 / 주 5일 8시간 근무 | 週4日10時間勤務 / 週5日8時間勤務
+여행 가면 맛집 투어 / 여행 가면 관광지 투어 | 旅行はグルメ巡り / 旅行は観光名所巡り
+우주여행 / 심해 여행 | 宇宙旅行 / 深海旅行
+물냉면 / 비빔냉면 | 水冷麺 / ビビン冷麺
+팥붕 / 슈붕 | たい焼きはあんこ / たい焼きはカスタード
+집에서 요리하기 / 밖에서 사 먹기 | 家で料理する / 外で食べる
+공포 영화 혼자 보기 / 노래방 혼자 가기 | ホラー映画を1人で / カラオケに1人で
+시간 멈추기 능력 / 순간 이동 능력 | 時間を止める能力 / 瞬間移動の能力
+깜짝 생일 파티 / 조용한 생일 | サプライズ誕生会 / 静かな誕生日
+책으로 읽기 / 영상으로 보기 | 本で読む / 動画で見る
+맨 앞자리 / 맨 뒷자리 | 一番前の席 / 一番後ろの席
+월요일 없는 일주일 / 금요일 두 번인 일주일 | 月曜のない1週間 / 金曜が2回ある1週間
+평생 에어컨 없이 / 평생 난방 없이 | 一生エアコンの冷房なし / 一生暖房なし
+답장 바로 하기 / 답장 모아서 하기 | すぐ返信する / まとめて返信する
+피자 끝부분 먹기 / 피자 끝부분 남기기 | ピザの耳は食べる / ピザの耳は残す
+치즈떡볶이 / 로제떡볶이 | チーズトッポギ / ロゼトッポギ
+바삭한 감자튀김 / 말랑한 감자튀김 | カリカリポテト / しんなりポテト
+내가 마피아 / 내가 시민 | 自分が人狼 / 自分が村人
+운동 후 샤워 / 샤워 후 낮잠 | 運動のあとのシャワー / シャワーのあとの昼寝
+택시 타고 편하게 / 걸으면서 구경 | タクシーで楽々 / 歩いて景色を見る
+옛날 노래 듣기 / 최신 노래 듣기 | 懐かしい曲を聴く / 最新の曲を聴く
+사진 많이 찍기 / 눈으로 담기 | 写真をたくさん撮る / 目に焼きつける
+마법 학교 입학 / 히어로 학교 입학 | 魔法学校に入学 / ヒーロー学校に入学
+말 많은 친구 / 잘 들어 주는 친구 | よく話す友達 / よく聞いてくれる友達
+칭찬 100번 듣기 / 선물 한 번 받기 | 100回ほめられる / プレゼントを1回もらう
+아침 먹고 5분 지각 / 굶고 정시 도착 | 朝食を食べて5分遅刻 / 食べずに時間ぴったり
+놀이공원 / 동물원 | 遊園地 / 動物園
+평생 단 음식 금지 / 평생 매운 음식 금지 | 一生甘いもの禁止 / 一生辛いもの禁止
+로봇 친구 / 외계인 친구 | ロボットの友達 / 宇宙人の友達
+캠핑 / 호캉스 | キャンプ / ホテルでのんびり
+게임 레벨 만렙 / 요리 실력 만렙 | ゲームのレベルMAX / 料理の腕前MAX
+시험 전날 벼락치기 / 매일 조금씩 | 試験前日に一夜漬け / 毎日少しずつ
+내 속마음 들리기 / 남의 속마음 들리기 | 自分の心の声が聞かれる / 人の心の声が聞こえる
+주말 내내 잠자기 / 주말 내내 놀기 | 週末ずっと寝る / 週末ずっと遊ぶ
+첫눈 / 벚꽃 | 初雪 / 桜`.trim().split('\n').map(l => l.split('|').map(x => x.split('/').map(y => y.trim())));
+  const opts = (q) => (QS[q] || [['?', '?'], ['?', '?']])[NG.ui === 'ja' ? 1 : 0];
+
+  NG.addT({
+    ko: { blPick: '더 끌리는 쪽을 골라 주세요', blWait: (a, b) => `${a}/${b}명이 골랐어요`, blMe: '둘 중 하나를 눌러 주세요', blCount: (n) => `${n}명`, blNone: (n) => `시간 안에 못 고른 사람: ${n}`,
+      blAll: '모두 같은 마음!', blHalf: '정확히 반반!', blMajor: (o) => `「${o}」 쪽이 더 많아요`, blNobody: '아무도 고르지 않았어요', blNextIn: '다음 문제로 곧 넘어가요',
+      blBest: '나와 가장 잘 통한 사람', blOthers: '다른 친구와는 얼마나 통했을까요?', blDuo: '오늘의 찰떡 콤비', blFew: '함께 고른 문제가 없어서 비교할 수 없어요', blJoinNext: '다음 문제부터 참여해요!', blSame: (a, b) => `${b}문제 중 ${a}문제가 같았어요` },
+    ja: { blPick: 'より好きな方を選んでください', blWait: (a, b) => `${a}/${b}人が選びました`, blMe: 'どちらかを押してください', blCount: (n) => `${n}人`, blNone: (n) => `時間内に選べなかった人: ${n}`,
+      blAll: '全員同じ気持ち！', blHalf: 'ちょうど半分ずつ！', blMajor: (o) => `「${o}」の方が多いです`, blNobody: '誰も選びませんでした', blNextIn: 'まもなく次の問題に進みます',
+      blBest: '一番気が合った人', blOthers: 'ほかの友達とはどれくらい合った？', blDuo: '今日の名コンビ', blFew: '一緒に選んだ問題がないため比べられません', blJoinNext: '次の問題から参加します！', blSame: (a, b) => `${b}問中${a}問が同じでした` },
+  });
+  const t = NG.t, esc = NG.esc, arr = NG.arr, TOTAL = 10, ASK = 10000, SHOW = 12000;
+  const rk = (s) => `${s.gid}_${s.round}`;
+  const picks = (s) => (P.sub.pick || {})[rk(s)] || {};
+  let mine = {};                                           // 보내는 중에도 바로 고른 것으로 보이게
+  const myPick = (s) => picks(s)[P.me] ?? mine[rk(s)];
+  const cnt = (s) => P.cands(s).filter(id => picks(s)[id] != null).length;
+
+  function ask(s) {
+    const used = new Set([...Object.keys(P.sub.used || {}).map(Number), ...arr(s.hist).map(h => h.q)]);
+    let pool = QS.map((_, i) => i).filter(i => !used.has(i));
+    if (!pool.length) { P.room.ref.child('used').remove().catch(() => {}); const now = arr(s.hist).map(h => h.q); pool = QS.map((_, i) => i).filter(i => !now.includes(i)); }
+    const q = pool[Math.floor(Math.random() * pool.length)]; P.room.ref.child('used/' + q).set(true).catch(() => {});
+    const ids = P.room.active().map(p => p.id);            // 중간에 들어온 사람은 다음 문제부터 참여
+    return { ...s, phase: 'ask', round: s.round + 1, q, cands: ids, ppl: P.who(ids, s.ppl), endAt: NG.now() + ASK, dur: ASK };
+  }
+  function reveal(s) {
+    const r = {}; for (const id of P.cands(s)) if (picks(s)[id] != null) r[id] = picks(s)[id];
+    P.push({ ...s, phase: 'show', hist: [...arr(s.hist), { q: s.q, r, n: P.cands(s).length }], endAt: NG.now() + SHOW, dur: SHOW });
+  }
+  const next = (s) => s.round >= TOTAL ? P.push({ ...s, phase: 'end' }) : P.push(ask(s));
+
+  // 두 사람이 함께 고른 문제 중 몇 개가 같은지
+  function match(s, a, b) { let n = 0, k = 0; for (const h of arr(s.hist)) { const r = h.r || {}; if (r[a] == null || r[b] == null) continue; n++; if (r[a] === r[b]) k++; } return { n, k, p: n ? Math.round(k / n * 100) : -1 }; }
+  const everyone = (s) => Object.keys(s.ppl || {});
+  const ranked = (s, id) => everyone(s).filter(x => x !== id).map(x => ({ id: x, ...match(s, id, x) })).filter(m => m.n).sort((a, b) => b.p - a.p || b.n - a.n);
+
+  // 저울 그림 (도트 108×64). d: -1 왼쪽으로 기움, 0 수평, 1 오른쪽
+  function scale(d) {
+    const K = '#07050e', Y = '#ffd23f', O = '#e0963a', px = []; const R = (x, y, w, h, c) => px.push(`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${c}"/>`);
+    const cy = 12, dl = -d * 5, dr = d * 5, LX = 24, RX = 84, H = 30;
+    // 기둥과 받침
+    R(50, 6, 8, 50, K); R(51, 7, 6, 48, Y); R(55, 7, 2, 48, O); R(38, 54, 32, 8, K); R(39, 55, 30, 6, Y); R(39, 59, 30, 2, O);
+    // 접시를 매단 줄
+    for (const [x, y] of [[LX, cy + dl], [RX, cy + dr]]) for (let i = 0; i < H; i++) { const w = Math.round(i * 19 / H); R(x - 1 - w, y + i, 1, 1, '#a197c4'); R(x + w, y + i, 1, 1, '#a197c4'); }
+    // 저울대: 계단 모양으로 기울기를 그린다 (테두리 먼저, 색은 그 위)
+    const by = (x) => cy + Math.round((x - 54) / 30 * dr); for (let x = LX - 3; x < RX + 3; x++) R(x, by(x) - 3, 1, 6, K); for (let x = LX - 2; x < RX + 2; x++) { R(x, by(x) - 2, 1, 4, Y); R(x, by(x) + 1, 1, 1, O); }
+    R(49, cy - 5, 10, 10, K); R(50, cy - 4, 8, 8, '#fff1a8'); R(52, cy - 2, 4, 4, O);
+    // 접시
+    for (const [x, y, c, c2] of [[LX, cy + dl + H, '#4d6fd0', '#2f4fa8'], [RX, cy + dr + H, '#d18a2c', '#8a5510']]) { R(x - 22, y, 44, 4, K); R(x - 21, y + 1, 42, 2, c); R(x - 19, y + 4, 38, 2, K); R(x - 18, y + 3, 36, 2, c2); R(x - 14, y + 6, 28, 1, K); R(x - 13, y + 5, 26, 1, c2); }
+    return { svg: `<svg viewBox="0 0 108 64" shape-rendering="crispEdges" aria-hidden="true">${px.join('')}</svg>`, l: (cy + dl + H) / 64 * 100, r: (cy + dr + H) / 64 * 100 };
+  }
+
+  const P = NG.party({
+    game: 'balance', min: 2, paths: ['pick'], watch: ['used'],
+    fresh: () => ({ round: 0, q: -1, hist: [] }),
+    start: (base) => ask(base),
+    host: (s) => {
+      if (s.phase === 'ask') { const live = P.live(s); if (live.every(id => picks(s)[id] != null) || P.over(s)) reveal(s); }
+      else if (s.phase === 'show' && P.over(s, 0)) next(s);
+    },
+    pill: (s) => `${s.round} / ${TOTAL}`,
+    key: (s) => [s.round, myPick(s)].join(),
+    tick: (s) => { const m = document.getElementById('actMsg'); if (m && s.phase === 'ask') { const base = t('blWait', cnt(s), P.cands(s).length); m.textContent = !P.isIn() ? t('blJoinNext') : myPick(s) == null ? t('blMe') : base; } if (s.phase === 'ask' && P.left() <= 0) document.querySelectorAll('.opt').forEach(b => { b.disabled = true; }); },
+    draw: {
+      ask(view, acts, s) {
+        const [a, b] = opts(s.q), my = myPick(s);
+        view.insertAdjacentHTML('beforeend', `<div class="card qcard"><div class="q">${t('blPick')}</div>${P.bar()}</div>`);
+        const w = NG.el('div', 'opts');
+        [a, b].forEach((x, i) => {
+          const btn = NG.el('button', `opt ${'ab'[i]}${my === i ? ' on' : my != null ? ' dim' : ''}`, x); btn.disabled = my != null || !P.isIn();
+          btn.addEventListener('click', () => { if (myPick(s) != null || P.left() <= 0) return; const k = rk(s); mine = { [k]: i }; P.render(); P.room.ref.child(`pick/${k}/${P.me}`).set(i).catch(() => { mine = {}; P.render(); }); });
+          w.appendChild(btn); if (!i) w.appendChild(NG.el('div', 'vs', 'VS'));
+        });
+        view.appendChild(w); P.msg(acts, '');
+      },
+      show(view, acts, s) {
+        const h = arr(s.hist)[s.round - 1] || { r: {} }, r = h.r || {}, o = opts(s.q), ids = P.cands(s);
+        const side = [0, 1].map(i => ids.filter(id => r[id] === i)), [A, B] = side.map(x => x.length), sc = scale(Math.sign(B - A));
+        const head = !A && !B ? t('blNobody') : !A || !B ? (A + B > 1 ? t('blAll') : t('blMajor', o[A ? 0 : 1])) : A === B ? t('blHalf') : t('blMajor', o[A > B ? 0 : 1]);
+        view.insertAdjacentHTML('beforeend', `<div class="note" style="color:var(--yellow);font-size:18px;font-weight:700">${esc(head)}</div>
+          <div class="scale">${sc.svg}${side.map((x, i) => `<div class="pan" style="left:${i ? 77.8 : 22.2}%;top:${i ? sc.r : sc.l}%">${x.map(id => P.av(id, x.length > 5 ? 24 : 32)).join('')}</div>`).join('')}</div>
+          <div class="cols">${side.map((x, i) => `<div><div class="side-h ${'ab'[i]} pxb${r[P.me] === i ? ' mine' : ''}"><span>${esc(o[i])}</span><small>${t('blCount', x.length)}</small></div><div class="names">${x.map(id => id === P.me ? `<b>${esc(P.name(id))}</b>` : `<span>${esc(P.name(id))}</span>`).join('')}</div></div>`).join('')}</div>`);
+        const none = ids.filter(id => r[id] == null); if (none.length && (A || B)) view.appendChild(NG.el('div', 'note', t('blNone', none.map(P.name).join(', '))));
+        view.insertAdjacentHTML('beforeend', P.bar());
+        if (P.room.isHost) acts.appendChild(P.btn('btn-main', t(s.round >= TOTAL ? 'ptResult' : 'ptNext'), () => { const n = P.room.state; if (n && n.phase === 'show' && n.round === s.round) next({ ...s, ...n }); })); else P.msg(acts, t('blNextIn'));
+      },
+      end(view, acts, s) {
+        const my = ranked(s, P.me), ids = everyone(s);
+        const duo = (a, b, m) => `<div class="duo">${P.av(a, 80)}<span class="pct">${m.p}%</span>${P.av(b, 80)}</div>`;
+        if (s.aborted) view.appendChild(NG.el('div', 'note', t('ptAlone')));
+        if (my.length) {
+          const b = my[0]; view.insertAdjacentHTML('beforeend', `<div class="card qcard"><div class="lbl">${t('blBest')}</div>${duo(P.me, b.id, b)}<div class="q">${esc(P.name(b.id))}</div><div class="sub">${t('blSame', b.k, b.n)}</div></div>`);
+          if (my.length > 1) { view.appendChild(NG.el('div', 'note', t('blOthers'))); const l = NG.el('div', 'list'); for (const m of my.slice(1)) l.insertAdjacentHTML('beforeend', `<div class="prow pxb">${P.av(m.id, 36)}<span class="nm">${esc(P.name(m.id))}</span><span class="meter"><i style="width:${m.p}%"></i></span><span class="val" style="min-width:46px;text-align:right">${m.p}%</span></div>`); view.appendChild(l); }
+          if (b.p >= 80) P.party(s.gid);
+        } else view.insertAdjacentHTML('beforeend', `<div class="card qcard">${NG.icon('scale', 112)}<div class="sub">${t('blFew')}</div></div>`);
+        let top = null; ids.forEach((a, i) => ids.slice(i + 1).forEach(b => { const m = match(s, a, b); if (m.n && (!top || m.p > top.m.p || (m.p === top.m.p && m.n > top.m.n))) top = { a, b, m }; }));
+        if (top && ids.length > 2) view.insertAdjacentHTML('beforeend', `<div class="card qcard"><div class="lbl">${t('blDuo')}</div>${duo(top.a, top.b, top.m)}<div class="sub" style="color:var(--text);font-weight:700">${esc(P.name(top.a))} · ${esc(P.name(top.b))}</div></div>`);
+        P.endActs(acts);
+      },
+    },
+    ended(s) {
+      if (!NG.Badge) return;
+      const H = arr(s.hist).filter(h => (h.r || {})[P.me] != null), rows = ranked(s, P.me).filter(m => m.n >= 8);
+      const cntOf = (h, v) => Object.values(h.r).filter(x => x === v).length, my = (h) => h.r[P.me], tot = (h) => Object.keys(h.r).length;
+      NG.Badge.run({ b_plays: 1, b_soul: rows.some(m => m.p >= 90), b_opp: rows.some(m => m.p <= 20),
+        b_solo: H.filter(h => tot(h) >= 3 && cntOf(h, my(h)) === 1).length,
+        b_major: H.length >= TOTAL && H.every(h => tot(h) >= 3 && cntOf(h, my(h)) >= cntOf(h, 1 - my(h))) });
+    },
+  });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#120f1d">
+<title>DIDI Games</title>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="common.css">
+<style>
+  /* 진진가 — 진짜 둘, 가짜 하나. 친구의 이야기에서 가짜를 찾는다 */
+  .wrow { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 14px; align-items: center; }
+  .wrow input { --bc: var(--line); box-shadow: 0 -3px 0 0 var(--bc), 0 3px 0 0 var(--bc), -3px 0 0 0 var(--bc), 3px 0 0 0 var(--bc); border: 0; outline: none; width: 100%; height: 52px; padding: 0 12px; font-size: 16px; background: var(--ink); }
+  .wrow input:focus { --bc: var(--blue); }
+  .wrow button { height: 52px; margin: 0; padding: 0 12px; font-size: 14px; white-space: nowrap; min-width: 72px; }
+  .wrow.lie input { --bc: var(--yellow); } .wrow.lie button { background: var(--yellow); color: #1a1426; }
+  .write { display: flex; flex-direction: column; gap: 18px; padding: 3px; }
+  .st { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; gap: 12px; align-items: center; text-align: left; padding: 14px 12px; min-height: 68px; margin: 0; background: var(--panel); font-size: 17px; font-weight: 700; line-height: 1.45; width: 100%; word-break: keep-all; overflow-wrap: anywhere; --dc: var(--ink); --dp: 6px; }
+  .st .n { width: 34px; height: 34px; display: flex; align-items: center; justify-content: center; background: #2f4fa8; color: #fff; font-size: 16px; }
+  .st .chip { font-size: 13px; padding: 3px 8px; white-space: nowrap; background: var(--mint); color: #0b2a20; }
+  .st.on { --bc: var(--yellow); background: #2a2f5c; } .st:disabled { opacity: 1; color: var(--text); }
+  .st.lie { --bc: var(--pink); } .st.lie .chip { background: var(--pink); color: #1a0510; }
+  .by { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 9px 3px 0; font-size: 13px; color: var(--muted); }
+  .by span.w { display: inline-flex; align-items: center; gap: 6px; }
+  .sts { display: flex; flex-direction: column; gap: 18px; padding: 3px; }
+</style>
+</head>
+<body>
+<script src="common.js"></script>
+<script src="badges.js"></script>
+<script src="party.js"></script>
+<script>
+(() => {
+  if (!NG.requireLogin()) return;
+  NG.addT({
+    ko: { lwTitle: '진짜 2개, 가짜 1개를 적어 주세요', lwSub: '가짜로 쓴 줄은 오른쪽 「가짜」 버튼을 눌러 표시해요.', lwLie: '가짜', lwTrue: '진짜', lwSend: '다 썼어요', lwFill: '세 줄을 모두 적어 주세요', lwPick: '어느 것이 가짜인지 표시해 주세요', lwSame: '서로 다른 이야기를 적어 주세요',
+      lwDone: '제출했어요!', lwDoneSub: '친구들이 다 쓰면 시작해요.', lwCount: (a, b) => `${a}/${b}명이 다 썼어요`, lwGo: '이대로 시작',
+      lwPh: [['매운 음식을 못 먹어요', '번지점프를 해 봤어요', '형제가 세 명이에요'], ['피아노를 10년 배웠어요', '바다 수영을 해 봤어요', '고양이를 키워요'], ['혼자 해외여행을 해 봤어요', '커피를 안 마셔요', '방송에 나온 적이 있어요'], ['마라톤을 뛰어 봤어요', '오이를 못 먹어요', '별명이 곰이었어요']],
+      lgWho: (n) => `${n}님의 이야기`, lgFind: '가짜는 어느 것일까요?', lgMine: '내 이야기예요. 티 내지 마세요!', lgCount: (a, b) => `${a}/${b}명이 골랐어요`, lgPick: '가짜라고 생각하는 것을 눌러 주세요',
+      lsAll: '모두 맞혔어요!', lsNone: '모두 속았어요!', lsSome: (n) => `${n}명을 속였어요!`, lsNobody: '아무도 고르지 않았어요', lsHit: '맞혔어요! +1점', lsMiss: '속았어요…', lsGain: (n) => `속여서 +${n}점`, lsNext: '다음 이야기로 곧 넘어가요',
+      leTitle: '최고의 거짓말 탐정', leEmpty: '이야기를 쓴 사람이 없어서 게임을 마쳤어요', lePts: (n) => `${n}점`, leZero: '이번에는 점수를 얻은 사람이 없어요' },
+    ja: { lwTitle: '本当を2つ、ウソを1つ書いてください', lwSub: 'ウソの行は、右の「ウソ」ボタンを押して印をつけます。', lwLie: 'ウソ', lwTrue: '本当', lwSend: '書けました', lwFill: '3つとも書いてください', lwPick: 'どれがウソか印をつけてください', lwSame: '違う話を書いてください',
+      lwDone: '提出しました！', lwDoneSub: 'みんなが書き終わったら始まります。', lwCount: (a, b) => `${a}/${b}人が書き終わりました`, lwGo: 'このまま始める',
+      lwPh: [['辛い物が食べられません', 'バンジージャンプをしました', '3人兄弟です'], ['ピアノを10年習いました', '海で泳いだことがあります', '猫を飼っています'], ['1人で海外旅行をしました', 'コーヒーを飲みません', 'テレビに出たことがあります'], ['マラソンを走りました', 'きゅうりが苦手です', 'あだ名はクマでした']],
+      lgWho: (n) => `${n}さんの話`, lgFind: 'ウソはどれでしょう？', lgMine: '自分の話です。顔に出さないで！', lgCount: (a, b) => `${a}/${b}人が選びました`, lgPick: 'ウソだと思うものを押してください',
+      lsAll: '全員正解！', lsNone: '全員だまされました！', lsSome: (n) => `${n}人をだましました！`, lsNobody: '誰も選びませんでした', lsHit: '正解！ +1点', lsMiss: 'だまされました…', lsGain: (n) => `だまして +${n}点`, lsNext: 'まもなく次の話に進みます',
+      leTitle: '最高のウソ発見名人', leEmpty: '話を書いた人がいないため、ゲームを終了しました', lePts: (n) => `${n}点`, leZero: '今回は得点した人がいません' },
+  });
+  const t = NG.t, esc = NG.esc, arr = NG.arr, $ = (id) => document.getElementById(id), GAME = 'lie';
+  const WRITE = 150000, GUESS = 30000, SHOW = 14000;
+  const facts = (s) => (P.sub.facts || {})[s.gid] || {};
+  const gk = (s) => `${s.gid}_${s.turn}`, guesses = (s) => (P.sub.guess || {})[gk(s)] || {};
+  const authors = (s) => arr(s.order), cur = (s) => s.cur || { id: '', s: ['', '', ''], lie: -1 };
+  const wrote = (s) => P.cands(s).filter(id => facts(s)[id]).length;
+  const voters = (s) => P.cands(s).filter(id => id !== cur(s).id);
+  let draft = { s: ['', '', ''], lie: -1 }, sentGid = 0, mine = {}, ph = 0, dGid = 0;
+  const sent = (s) => !!facts(s)[P.me] || sentGid === s.gid;
+  const myGuess = (s) => guesses(s)[P.me] ?? mine[gk(s)];
+  const mix = (a) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+
+  // 다음 이야기. 나간 사람의 이야기는 건너뛴다
+  function turn(s, i) {
+    const o = authors(s); while (i < o.length && !P.here(o[i])) i++;
+    if (i >= o.length) return finish(s);
+    const f = facts(s)[o[i]]; if (!f) return turn(s, i + 1);
+    const p = mix([0, 1, 2]);                               // 가짜를 늘 같은 줄에 써도 티가 안 나게 순서를 섞음
+    P.push({ ...s, phase: 'guess', turn: i, cur: { id: o[i], s: p.map(k => arr(f.s)[k]), lie: p.indexOf(f.lie) }, picks: null, endAt: NG.now() + GUESS, dur: GUESS });
+  }
+  function begin(s) { const o = mix(P.cands(s).filter(id => facts(s)[id])); if (!o.length) return P.push({ ...s, phase: 'end', aborted: true, empty: true }); turn({ ...s, order: o }, 0); }
+  function reveal(s) {
+    const g = guesses(s), c = cur(s), score = { ...(s.score || {}) }, picks = {}; let fooled = 0;
+    for (const id of voters(s)) { if (g[id] == null) continue; picks[id] = g[id]; if (g[id] === c.lie) score[id] = (score[id] || 0) + 1; else fooled++; }
+    if (fooled) score[c.id] = (score[c.id] || 0) + fooled;
+    const n = Object.keys(picks).length;
+    P.push({ ...s, phase: 'show', picks, score, log: [...arr(s.log), { id: c.id, lie: c.lie, n, fooled, hit: Object.keys(picks).filter(id => picks[id] === c.lie).join('/') }], endAt: NG.now() + SHOW, dur: SHOW });
+  }
+  const best = (s) => { const v = Object.values(s.score || {}), m = Math.max(0, ...v); return m ? Object.keys(s.score).filter(id => s.score[id] === m) : []; };
+  function finish(s) { P.push({ ...s, phase: 'end' }); NG.recordTeam(GAME, P.cands(s), best(s)); }
+
+  const P = NG.party({
+    game: GAME, min: 2, paths: ['facts', 'guess'],
+    fresh: () => ({ order: [], turn: 0, cur: null, picks: null, score: {}, log: [] }),
+    start: (base) => ({ ...base, phase: 'write', endAt: NG.now() + WRITE, dur: WRITE }),
+    host: (s) => {
+      if (s.phase === 'write') { if (P.live(s).every(id => facts(s)[id]) || P.over(s, 1200)) begin(s); }
+      else if (s.phase === 'guess') { if (P.live(s).filter(id => id !== cur(s).id).every(id => guesses(s)[id] != null) || P.over(s)) reveal(s); }
+      else if (s.phase === 'show' && P.over(s, 0)) turn(s, s.turn + 1);
+    },
+    pill: (s) => s.phase === 'write' ? NG.fmtTime(Math.ceil(P.left() / 1000)) : `${s.turn + 1} / ${authors(s).length}`,
+    still: (s) => s.phase === 'write' && !sent(s) && P.isIn(),
+    key: (s) => s.phase === 'write' ? sent(s) : [s.turn, myGuess(s)].join(),
+    tick: (s) => {
+      const m = $('actMsg');
+      if (s.phase === 'write') {
+        $('roundPill').textContent = NG.fmtTime(Math.ceil(P.left() / 1000));
+        const c = $('wcount'); if (c) c.textContent = t('lwCount', wrote(s), P.cands(s).length);
+        const g = $('goBtn'); if (g) g.classList.toggle('hidden', !(P.room.isHost && wrote(s) > 0));
+        if (P.left() <= 0 && !sent(s) && P.isIn()) send(true);        // 시간이 끝나면 다 쓴 이야기는 자동으로 제출
+      } else if (s.phase === 'guess') {
+        const v = voters(s), n = v.filter(id => guesses(s)[id] != null).length;
+        if (m) m.textContent = !P.isIn() ? t('ptWatch') : cur(s).id === P.me || myGuess(s) != null ? t('lgCount', n, v.length) : t('lgPick');
+        if (P.left() <= 0) document.querySelectorAll('.st').forEach(b => { b.disabled = true; });
+      }
+    },
+    draw: {
+      write(view, acts, s) {
+        if (dGid !== s.gid) { dGid = s.gid; draft = { s: ['', '', ''], lie: -1 }; ph = Math.floor(Math.random() * 4); mine = {}; }
+        if (sent(s) || !P.isIn()) {
+          view.insertAdjacentHTML('beforeend', `<div class="card qcard">${NG.icon('nose', 144)}<div class="q">${t(P.isIn() ? 'lwDone' : 'ptWatch')}</div><div class="sub">${t('lwDoneSub')}</div>${P.bar()}<div class="lbl" id="wcount"></div></div>`);
+          const g = P.btn('btn-main', t('lwGo'), () => { const n = P.room.state; if (P.room.isHost && n && n.phase === 'write') begin({ ...s, ...n }); }); g.id = 'goBtn'; acts.appendChild(g);
+          return;
+        }
+        view.insertAdjacentHTML('beforeend', `<div class="card qcard"><div class="q">${t('lwTitle')}</div><div class="sub">${t('lwSub')}</div>${P.bar()}<div class="lbl" id="wcount"></div></div>`);
+        const w = NG.el('div', 'write'), rows = [];
+        const paint = () => rows.forEach((r, i) => { r.classList.toggle('lie', draft.lie === i); r.querySelector('button').setAttribute('aria-pressed', draft.lie === i); });
+        for (let i = 0; i < 3; i++) {
+          const r = NG.el('div', 'wrow'), inp = NG.el('input'); inp.maxLength = 40; inp.value = draft.s[i]; inp.placeholder = t('lwPh')[ph][i]; inp.autocomplete = 'off'; inp.enterKeyHint = i < 2 ? 'next' : 'done'; inp.setAttribute('aria-label', String(i + 1));
+          inp.addEventListener('input', () => { draft.s[i] = inp.value; });
+          inp.addEventListener('keydown', (e) => { if (e.key !== 'Enter' || e.isComposing) return; e.preventDefault(); if (i < 2) rows[i + 1].querySelector('input').focus(); else inp.blur(); });
+          const b = NG.el('button', '', t('lwLie')); b.addEventListener('click', () => { draft.lie = i; paint(); });
+          r.append(inp, b); rows.push(r); w.appendChild(r);
+        }
+        paint(); view.appendChild(w); view.insertAdjacentHTML('beforeend', '<div class="warn" id="wwarn"></div>');
+        acts.appendChild(P.btn('btn-main', t('lwSend'), () => send(false)));
+      },
+      guess(view, acts, s) {
+        const c = cur(s), my = myGuess(s), author = c.id === P.me;
+        view.insertAdjacentHTML('beforeend', `<div class="card qcard">${P.av(c.id, 112)}<div class="q">${esc(t('lgWho', P.name(c.id)))}</div><div class="sub">${t(author ? 'lgMine' : 'lgFind')}</div>${P.bar()}</div>`);
+        const w = NG.el('div', 'sts');
+        arr(c.s).forEach((x, i) => {
+          const b = NG.el('button', 'st' + (my === i ? ' on' : '')); b.innerHTML = `<span class="n">${i + 1}</span><span>${esc(x)}</span>`; b.disabled = author || my != null || !P.isIn();
+          b.addEventListener('click', () => { if (myGuess(s) != null || P.left() <= 0) return; const k = gk(s); mine = { [k]: i }; P.render(); P.room.ref.child(`guess/${k}/${P.me}`).set(i).catch(() => { mine = {}; P.render(); }); });
+          w.appendChild(b);
+        });
+        view.appendChild(w); P.msg(acts, '');
+      },
+      show(view, acts, s) {
+        const c = cur(s), p = s.picks || {}, ids = Object.keys(p), fooled = ids.filter(id => p[id] !== c.lie).length, my = p[P.me];
+        const head = !ids.length ? t('lsNobody') : !fooled ? t('lsAll') : fooled === ids.length && ids.length > 1 ? t('lsNone') : t('lsSome', fooled);
+        const mineTx = c.id === P.me ? (fooled ? t('lsGain', fooled) : '') : my == null ? '' : t(my === c.lie ? 'lsHit' : 'lsMiss');
+        view.insertAdjacentHTML('beforeend', `<div class="card qcard">${P.av(c.id, 112)}<div class="q">${head}</div>${mineTx ? `<div class="lbl" style="color:${my != null && my !== c.lie ? 'var(--muted)' : 'var(--mint)'};font-size:15px">${mineTx}</div>` : ''}${P.bar()}</div>`);
+        const w = NG.el('div', 'sts');
+        arr(c.s).forEach((x, i) => {
+          const by = ids.filter(id => p[id] === i), lie = i === c.lie;
+          w.insertAdjacentHTML('beforeend', `<div><div class="st pxb${lie ? ' lie' : ''}"><span class="n">${i + 1}</span><span>${esc(x)}</span><span class="chip">${t(lie ? 'lwLie' : 'lwTrue')}</span></div>${by.length ? `<div class="by" style="padding-top:14px">${by.map(id => `<span class="w">${P.av(id, 24)}<span>${esc(P.name(id))}</span></span>`).join('')}</div>` : ''}</div>`);
+        });
+        view.appendChild(w);
+        const last = s.turn + 1 >= authors(s).length;
+        if (P.room.isHost) acts.appendChild(P.btn('btn-main', t(last ? 'ptResult' : 'ptNext'), () => { const n = P.room.state; if (n && n.phase === 'show' && n.turn === s.turn) turn({ ...s, ...n }, s.turn + 1); })); else P.msg(acts, t('lsNext'));
+      },
+      end(view, acts, s) {
+        const top = best(s), sc = s.score || {}, list = P.cands(s).slice().sort((a, b) => (sc[b] || 0) - (sc[a] || 0));
+        if (s.empty || !arr(s.log).length) view.insertAdjacentHTML('beforeend', `<div class="card qcard">${NG.icon('nose', 144)}<div class="sub">${t(s.empty ? 'leEmpty' : 'ptAlone')}</div></div>`);
+        else {
+          if (s.aborted) view.appendChild(NG.el('div', 'note', t('ptAlone')));
+          view.insertAdjacentHTML('beforeend', top.length ? `<div class="card qcard"><div class="lbl">${t('leTitle')}</div><div style="display:flex;flex-wrap:wrap;gap:14px;justify-content:center">${top.map(id => P.av(id, top.length > 3 ? 64 : top.length > 1 ? 80 : 128)).join('')}</div><div class="q">${top.map(id => esc(P.name(id))).join(', ')}</div></div>` : `<div class="card qcard">${NG.icon('nose', 144)}<div class="sub">${t('leZero')}</div></div>`);
+          const l = NG.el('div', 'list'); list.forEach((id) => { const v = sc[id] || 0, no = 1 + list.filter(x => (sc[x] || 0) > v).length; l.insertAdjacentHTML('beforeend', `<div class="prow pxb${top.includes(id) ? ' win' : id === P.me ? ' me' : ''}"><span class="no">${no}</span>${P.av(id, 36)}<span class="nm">${esc(P.name(id))}</span><span class="val">${t('lePts', v)}</span></div>`); });
+          view.appendChild(l); if (top.includes(P.me) && !s.aborted) P.party(s.gid);
+        }
+        P.endActs(acts);
+      },
+    },
+    ended(s) {
+      if (!NG.Badge) return;
+      const L = arr(s.log), my = L.find(x => x.id === P.me), hits = L.filter(x => String(x.hit).split('/').includes(P.me)).length, others = L.filter(x => x.id !== P.me).length;
+      NG.Badge.run({ j_plays: 1, j_wins: best(s).includes(P.me), j_fool: my ? my.fooled : 0, j_allhit: others >= 3 && hits === others, j_glass: !!my && my.n >= 2 && my.fooled === 0 });
+    },
+  });
+
+  function send(auto) {
+    const s = P.state, v = draft.s.map(x => x.trim()), w = $('wwarn');
+    const bad = v.some(x => !x) ? 'lwFill' : new Set(v.map(NG.norm)).size < 3 ? 'lwSame' : draft.lie < 0 ? 'lwPick' : '';
+    if (bad) { if (!auto && w) { w.textContent = t(bad); w.classList.add('on'); } return; }
+    sentGid = s.gid; P.render();
+    P.room.ref.child(`facts/${s.gid}/${P.me}`).set({ s: v, lie: draft.lie }).catch(() => { sentGid = 0; P.render(); });
+  }
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,17 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "users": { "$uid": { ".read": true, ".write": "$uid.length <= 24 && (!newData.exists() || newData.child('name').isString())",
+      "name": { ".validate": "newData.isString() && newData.val().length <= 10" },
+      "pin": { ".validate": "newData.isString() && newData.val().length === 64" } } },
+    "presence": { ".read": true, "$uid": { ".write": "$uid.length <= 24",
+      "name": { ".validate": "newData.isString() && newData.val().length <= 10" } } },
+    "badges": { "$uid": { ".read": true, ".write": "$uid.length <= 24 && newData.exists()" } },
+    "stats": { "$game": { ".read": true, ".indexOn": ["wins", "score", "avg", "hits", "time"],
+      "$uid": { ".write": "$game.length <= 20 && $uid.length <= 24 && newData.exists()" } } },
+    "lobby": { ".read": true, "$code": { ".write": "$code.matches(/^[A-Z0-9]{4}$/)",
+      ".validate": "newData.child('code').val() === $code && newData.child('game').isString() && newData.child('hostName').isString() && newData.child('hostName').val().length <= 10" } },
+    "rooms": { "$game": { "$code": { ".read": true, ".write": "$game.length <= 20 && $code.matches(/^[A-Z0-9]{4}$/)" } } }
+  }
+}

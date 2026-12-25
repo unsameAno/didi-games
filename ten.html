@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#120f1d">
+<title>DIDI Games</title>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="common.css">
+<style>
+  /* 딱 10초 — 처음 3초만 보이는 시계를 목표 시간에 가장 가깝게 멈추기 */
+  .watch { position: relative; flex: 1; min-height: 330px; margin: 0; padding: 0; background: transparent; width: 100%; display: flex; align-items: center; justify-content: center; box-shadow: none; }
+  .watch:active:not(:disabled) { transform: translateY(3px); } .watch:disabled { opacity: 1; }
+  .watch .face { position: relative; width: min(80vw, 300px, 46dvh); line-height: 0; } .watch svg { width: 100%; height: auto; display: block; }
+  .watch .txt { position: absolute; left: 0; right: 0; top: 57.7%; transform: translateY(-50%); display: flex; flex-direction: column; align-items: center; gap: 10px; line-height: 1; color: #1a1426; }
+  .watch .num { font-size: clamp(34px, 11vw, 46px); font-weight: 700; font-variant-numeric: tabular-nums; } .watch .cap { font-size: 16px; font-weight: 700; color: #2f4fa8; }
+  .target { font-size: clamp(30px, 9vw, 42px) !important; }
+  .diff { font-size: 13px; color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .big { font-size: 40px; font-weight: 700; color: var(--yellow); text-shadow: 3px 3px 0 var(--ink); line-height: 1.1; font-variant-numeric: tabular-nums; }
+</style>
+</head>
+<body>
+<script src="common.js"></script>
+<script src="badges.js"></script>
+<script src="party.js"></script>
+<script>
+(() => {
+  if (!NG.requireLogin()) return;
+  NG.addT({
+    ko: { tnGoal: (n) => `${n}초에 멈추세요!`, tnRule: '처음 3초만 숫자가 보여요. 그다음은 마음속으로 세어 보세요.', tnReady: '준비', tnStop: '멈추기', tnDone: '멈췄어요!', tnWait: (a, b) => `${a}/${b}명이 멈췄어요`, tnHint: '시계를 누르면 멈춰요',
+      tnSec: (n) => `${n}초`, tnMiss: '못 멈춤', tnNear: '가장 가까운 사람', tnExact: '소름! 오차가 없어요', tnNone: '아무도 멈추지 못했어요', tnNext: '다음 판이 곧 시작돼요', tnWin: '오늘의 인간 시계', tnSum: '3판의 오차를 모두 더한 순위예요', tnErr: (n) => `오차 ${n}초` },
+    ja: { tnGoal: (n) => `${n}秒で止めて！`, tnRule: '数字が見えるのは最初の3秒だけ。あとは心の中で数えましょう。', tnReady: '準備', tnStop: '止める', tnDone: '止めました！', tnWait: (a, b) => `${a}/${b}人が止めました`, tnHint: '時計を押すと止まります',
+      tnSec: (n) => `${n}秒`, tnMiss: '止められず', tnNear: '一番近かった人', tnExact: 'お見事！誤差ゼロです', tnNone: '誰も止められませんでした', tnNext: 'まもなく次の回が始まります', tnWin: '今日の人間時計', tnSum: '3回の誤差を合計した順位です', tnErr: (n) => `誤差 ${n}秒` },
+  });
+  const t = NG.t, esc = NG.esc, arr = NG.arr, $ = (id) => document.getElementById(id), GAME = 'ten';
+  const ROUNDS = 3, SEE = 3000, LATE = 5000, READY = 3500, SHOW = 10000;    // LATE: 목표보다 5초가 지나면 못 멈춘 것으로 처리(오차 5초)
+  const rk = (s) => `${s.gid}_${s.round}`, stops = (s) => (P.sub.stop || {})[rk(s)] || {};
+  let mine = {}, base = 0, baseKey = '';
+  const myStop = (s) => stops(s)[P.me] ?? mine[rk(s)];
+  // 라운드를 받은 순간 시작 시각을 이 기기의 시계로 한 번만 바꿔 둔다 → 중간에 서버 시각 보정이 바뀌어도 기록이 흔들리지 않음
+  const elapsed = (s, at) => { if (baseKey !== rk(s)) { baseKey = rk(s); base = performance.now() + (s.startAt - NG.now()); } return (at || performance.now()) - base; };
+  const err = (ms, goal) => ms == null ? LATE / 10 : Math.min(LATE / 10, Math.abs(Math.round(ms / 10) - goal * 100));   // 0.01초 단위 정수. 화면에 보이는 값과 순위가 항상 같게
+  const f2 = (n) => (n / 100).toFixed(2), sec = (ms) => f2(Math.round(ms / 10));
+
+  const goalOf = (round, used) => { if (round === 1) return 10; const pool = (round === 2 ? [5, 6, 7, 8] : [12, 13, 14, 15]).filter(x => !used.includes(x)); return pool[Math.floor(Math.random() * pool.length)]; };
+  function round(s) {
+    const n = s.round + 1, goal = goalOf(n, arr(s.hist).map(h => h.g)), startAt = NG.now() + READY;
+    return { ...s, phase: 'run', round: n, goal, startAt, endAt: startAt + goal * 1000 + LATE, dur: 0 };
+  }
+  function reveal(s) {
+    const r = {}; for (const id of P.cands(s)) if (stops(s)[id] != null) r[id] = stops(s)[id];
+    P.push({ ...s, phase: 'show', hist: [...arr(s.hist), { g: s.goal, r }], endAt: NG.now() + SHOW, dur: SHOW });
+  }
+  const total = (s, id) => arr(s.hist).reduce((a, h) => a + err((h.r || {})[id], h.g), 0);
+  const played = (s, id) => arr(s.hist).some(h => (h.r || {})[id] != null);
+  const best = (s) => { const c = P.cands(s).filter(id => played(s, id)); const m = Math.min(...c.map(id => total(s, id))); return c.filter(id => total(s, id) === m); };
+  function next(s) { if (s.round < ROUNDS) return P.push(round(s)); P.push({ ...s, phase: 'end' }); NG.recordTeam(GAME, P.cands(s), best(s)); }
+
+  // 스톱워치 그림 (도트 52×60): 원은 한 칸씩 계산해서 테두리가 끊기지 않게
+  const watch = (() => {
+    const px = [], R = (x, y, w, h, c) => px.push(`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${c}"/>`), cx = 26, cy = 34.5;
+    R(20, 0, 12, 7, '#07050e'); R(21, 1, 10, 5, '#ffd23f'); R(21, 4, 10, 2, '#e0963a'); R(23, 6, 6, 6, '#07050e'); R(24, 6, 4, 5, '#8e94a8');
+    const disc = (r, c, dy = 0) => { for (let y = 0; y < 60; y++) { const d = y + .5 - cy - dy; if (Math.abs(d) >= r) continue; const w = Math.round(Math.sqrt(r * r - d * d)); if (w > 0) R(cx - w, y, w * 2, 1, c); } };
+    disc(25.3, '#07050e'); disc(24.3, '#2f4fa8'); disc(20.2, '#07050e'); disc(19.2, '#fff8e6');
+    for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6, l = i % 3 ? 1 : 2; R(Math.round(cx + Math.sin(a) * 16.5) - l / 2, Math.round(cy - Math.cos(a) * 16.5) - l / 2, l, l, i % 3 ? '#a197c4' : '#2a1f3d'); }
+    return `<svg viewBox="0 0 52 60" shape-rendering="crispEdges" aria-hidden="true">${px.join('')}</svg>`;
+  })();
+
+  const P = NG.party({
+    game: GAME, min: 2, paths: ['stop'],
+    fresh: () => ({ round: 0, goal: 10, startAt: 0, hist: [] }),
+    start: (b) => round(b),
+    host: (s) => {
+      if (s.phase === 'run') { if (NG.now() > s.startAt && (P.live(s).every(id => stops(s)[id] != null) || P.over(s))) reveal(s); }
+      else if (s.phase === 'show' && P.over(s, 0)) next(s);
+    },
+    pill: (s) => `${s.round} / ${ROUNDS}`,
+    key: (s) => [s.round, myStop(s)].join(),
+    tick: (s) => {
+      if (s.phase !== 'run') return; const num = $('wnum'), cap = $('wcap'), m = $('actMsg'); if (!num) return;
+      const e = elapsed(s), my = myStop(s), n = P.cands(s).filter(id => stops(s)[id] != null).length;
+      num.textContent = my != null ? sec(my) : e < 0 ? Math.ceil(-e / 1000) : e < SEE ? (e / 1000).toFixed(1) : '?.?';
+      cap.textContent = my != null ? t('tnDone') : e < 0 ? t('tnReady') : P.isIn() ? t('tnStop') : '';
+      $('wbtn').disabled = my != null || e < 0 || !P.isIn() || P.left() <= 0;
+      if (m) m.textContent = !P.isIn() ? t('ptWatch') : my != null ? t('tnWait', n, P.cands(s).length) : t('tnHint');
+    },
+    draw: {
+      run(view, acts, s) {
+        view.insertAdjacentHTML('beforeend', `<div class="card qcard"><div class="q target">${t('tnGoal', s.goal)}</div><div class="sub">${t('tnRule')}</div></div><button class="watch" id="wbtn"><span class="face">${watch}<span class="txt"><span class="num" id="wnum"></span><span class="cap" id="wcap"></span></span></span></button>`);
+        const stop = (at) => {
+          const e = Math.round(elapsed(s, at)); if (myStop(s) != null || e < 0 || !P.isIn() || P.left() <= 0) return;
+          const k = rk(s); mine = { [k]: e }; P.render(); P.room.ref.child(`stop/${k}/${P.me}`).set(e).catch(() => { mine = {}; P.render(); });
+        };
+        // 손을 떼는 순간이 아니라 닿는 순간을 기록한다
+        $('wbtn').addEventListener('pointerdown', (e) => { if (e.button) return; e.preventDefault(); stop(e.timeStamp > 0 && Math.abs(performance.now() - e.timeStamp) < 1000 ? e.timeStamp : 0); });
+        $('wbtn').addEventListener('keydown', (e) => { if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) { e.preventDefault(); stop(0); } });
+        P.msg(acts, '');
+      },
+      show(view, acts, s) {
+        const h = arr(s.hist)[s.round - 1] || { r: {}, g: s.goal }, r = h.r || {}, E = (id) => err(r[id], h.g), list = P.cands(s).slice().sort((a, b) => (r[a] == null) - (r[b] == null) || E(a) - E(b)), first = list.filter(id => r[id] != null && E(id) === E(list[0]));
+        view.insertAdjacentHTML('beforeend', first.length ? `<div class="card qcard"><div class="lbl">${t(E(first[0]) === 0 ? 'tnExact' : 'tnNear')}</div><div style="display:flex;flex-wrap:wrap;gap:14px;justify-content:center">${first.map(id => P.av(id, first.length > 1 ? 80 : 112)).join('')}</div><div class="q">${first.map(id => esc(P.name(id))).join(', ')}</div><div class="big">${t('tnSec', sec(r[first[0]]))}</div>${P.bar()}</div>` : `<div class="card qcard">${NG.icon('watch', 144)}<div class="q">${t('tnNone')}</div>${P.bar()}</div>`);
+        const l = NG.el('div', 'list');
+        list.forEach(id => { const ms = r[id], d = ms == null ? 0 : Math.round(ms / 10) - h.g * 100; l.insertAdjacentHTML('beforeend', `<div class="prow pxb${first.includes(id) ? ' win' : id === P.me ? ' me' : ''}">${P.av(id, 36)}<span class="nm">${esc(P.name(id))}</span>${ms == null ? `<span class="diff">${t('tnMiss')}</span>` : `<span class="diff">${d > 0 ? '+' : d < 0 ? '-' : ''}${f2(Math.abs(d))}</span><span class="val">${t('tnSec', sec(ms))}</span>`}</div>`); });
+        view.appendChild(l);
+        if (P.room.isHost) acts.appendChild(P.btn('btn-main', t(s.round >= ROUNDS ? 'ptResult' : 'ptNext'), () => { const n = P.room.state; if (n && n.phase === 'show' && n.round === s.round) next({ ...s, ...n }); })); else P.msg(acts, t('tnNext'));
+      },
+      end(view, acts, s) {
+        const has = arr(s.hist).length, top = has ? best(s) : [], list = P.cands(s).slice().sort((a, b) => played(s, b) - played(s, a) || total(s, a) - total(s, b));
+        if (s.aborted) view.appendChild(NG.el('div', 'note', t('ptAlone')));
+        view.insertAdjacentHTML('beforeend', top.length ? `<div class="card qcard"><div class="lbl">${t('tnWin')}</div><div style="display:flex;flex-wrap:wrap;gap:14px;justify-content:center">${top.map(id => P.av(id, top.length > 1 ? 80 : 128)).join('')}</div><div class="q">${top.map(id => esc(P.name(id))).join(', ')}</div><div class="sub">${t('tnSum')}</div></div>` : `<div class="card qcard">${NG.icon('watch', 144)}<div class="q">${t('tnNone')}</div></div>`);
+        if (top.length) { const l = NG.el('div', 'list'); list.forEach(id => { const v = total(s, id), ok = played(s, id), no = ok ? 1 + list.filter(x => played(s, x) && total(s, x) < v).length : '-'; l.insertAdjacentHTML('beforeend', `<div class="prow pxb${top.includes(id) ? ' win' : id === P.me ? ' me' : ''}"><span class="no">${no}</span>${P.av(id, 36)}<span class="nm">${esc(P.name(id))}</span><span class="val">${ok ? t('tnErr', f2(v)) : t('tnMiss')}</span></div>`); }); view.appendChild(l); }
+        if (top.includes(P.me) && !s.aborted) P.party(s.gid);
+        P.endActs(acts);
+      },
+    },
+    ended(s) {
+      if (!NG.Badge) return;
+      const H = arr(s.hist).map(h => ({ ms: (h.r || {})[P.me], g: h.g })), did = H.filter(h => h.ms != null);
+      NG.Badge.run({ s_plays: 1, s_near: did.some(h => err(h.ms, h.g) <= 5), s_zero: did.some(h => err(h.ms, h.g) === 0),
+        s_early: did.some(h => h.g * 1000 - h.ms >= 3000), s_sleep: H.some(h => h.ms == null) });
+    },
+  });
+})();
+</script>
+</body>
+</html>

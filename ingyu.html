@@ -212,7 +212,7 @@
   NG.touchProfile(GAME);
 
   // ───── 방장 진행
-  const push = (patch, ev) => { const st = { ...state, ...patch }; if (ev) st.ev = { ...ev, n: ((state.ev && state.ev.n) || 0) + 1 }; state = st; room.pushState(st); };
+  const push = (patch, ev) => { const st = { ...state, ...patch }; if (ev) st.ev = { ...ev, n: ((state.ev && state.ev.n) || 0) + 1 }; room.pushState(st); };   // state는 여기서 바꾸지 않는다: 'state' 이벤트가 이전 단계와 비교해 뱃지를 기록함
   function setCat(c) { c = String(c || '').trim().slice(0, 14); if (!room.isHost || state.phase !== 'lobby' || !c) return; push({ cat: c }); }
   function startSet(ev) {
     if (!room.isHost) return;
@@ -231,10 +231,10 @@
     stop: (keep) => { for (const p of ['words', 'turnq', 'ans', 'act', 'qlog']) room.ref.child(p).remove().catch(() => {}); push({ ...fresh(), ...keep, cat: state.cat || '', ev: state.ev || { n: 0 } }); } });
   function advance(st, ev) {
     const d = arr(st.done), o = arr(st.order);
-    const left = o.filter(id => !d.includes(id) && room.players[id]);
+    const left = o.filter(id => !d.includes(id) && room.present(id));
     if (left.length <= 1) {
       state = st; push({ phase: 'end', turn: '', timeLeft: 0 }, ev);
-      const present = o.filter(id => room.players[id] || d.includes(id));
+      const present = o.filter(id => room.present(id) || d.includes(id));
       NG.recordResult(GAME, { winner: d[0] || null, players: present, scores: Object.fromEntries(present.map(id => [id, d.includes(id) ? (o.length - d.indexOf(id)) * 10 : 0])) });
       return;
     }
@@ -245,11 +245,11 @@
   room.setHostLoop(() => {
     const st = room.state; if (!room.isHost || !st) return; state = { ...fresh(), ...st };
     if (st.phase === 'set') {
-      if (order().some(id => !room.players[id])) { if (room.active().length >= MIN) startSet({ type: 'reset' }); else push({ ...fresh(), lang: st.lang, langSet: true, cat: st.cat }, { type: 'reset' }); }
+      if (order().some(id => !room.present(id))) { if (room.active().length >= MIN) startSet({ type: 'reset' }); else push({ ...fresh(), lang: st.lang, langSet: true, cat: st.cat }, { type: 'reset' }); }
     } else if (st.phase === 'play') {
-      if (!room.players[st.turn]) advance(state, { type: 'gone', uid: st.turn });
+      if (!room.present(st.turn)) advance(state, { type: 'gone', uid: st.turn });
       else if (st.timeLeft <= 1) advance(state, { type: 'time', uid: st.turn });
-      else { state = { ...state, timeLeft: st.timeLeft - 1 }; room.pushState(state); }
+      else push({ timeLeft: st.timeLeft - 1 });
     }
   });
   // 차례인 사람이 보낸 정답 도전/넘기기를 방장이 판정 (띄어쓰기·대소문자·가타카나/히라가나 차이는 무시, 그 밖의 오타는 오답)

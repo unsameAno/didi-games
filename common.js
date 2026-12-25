@@ -54,6 +54,21 @@
       info: { time: { ko: '20초', ja: '20秒' }, tip: { ko: '언어가 달라도 함께 할 수 있어요', ja: '言語が違っても一緒に遊べます' }, rules: {
         ko: ['아무 때나 버튼을 눌러 다음 숫자를 가져가요.', '0.3초 안에 두 명이 같이 누르면 둘 다 탈락!', '끝까지 안 누르고 혼자 남아도 탈락이에요.'],
         ja: ['好きなタイミングでボタンを押し、次の数字を取ります。', '0.3秒以内に2人が同時に押すと両方アウト！', '最後まで押さずに1人残ってもアウトです。'] } } },
+    { id: 'balance', type: 'multi', page: 'balance.html', icon: 'scale', bg: '#1f3a66', min: 2, max: 10, anyLang: true, name: { ko: '밸런스 게임', ja: '究極の2択' },
+      desc: { ko: '둘 중 하나! 나와 가장 잘 통하는 친구는?', ja: 'どっちを選ぶ？一番気が合う友達は？' },
+      info: { time: { ko: '약 3분', ja: '約3分' }, tip: { ko: '언어가 달라도 함께 할 수 있어요', ja: '言語が違っても一緒に遊べます' }, rules: {
+        ko: ['두 가지 중 더 끌리는 쪽을 10초 안에 골라요.', '모두 고르면 누가 어느 쪽인지 공개돼요.', '10문제가 끝나면 나와 가장 잘 통한 사람을 알려 줘요.'],
+        ja: ['2つのうち、より好きな方を10秒以内に選びます。', '全員が選ぶと、誰がどちらを選んだか発表します。', '10問終わると、一番気が合った人が分かります。'] } } },
+    { id: 'lie', type: 'multi', page: 'lie.html', icon: 'nose', bg: '#4a2f1c', min: 2, max: 10, name: { ko: '진진가', ja: 'ウソはどれ？' },
+      desc: { ko: '진짜 둘, 가짜 하나! 친구의 거짓말 찾기', ja: '本当2つ、ウソ1つ！友達のウソを見抜こう' }, rank: { field: 'wins', label: { ko: '승리', ja: '勝利' } },
+      info: { time: { ko: '약 5~10분', ja: '約5〜10分' }, tip: { ko: '3명 이상 추천', ja: '3人以上がおすすめ' }, rules: {
+        ko: ['내 이야기를 진짜 2개, 가짜 1개로 적어요.', '한 명씩 이야기가 공개되면 가짜를 골라요.', '가짜를 맞히면 1점, 내 가짜에 속은 사람 수만큼 또 점수를 얻어요.'],
+        ja: ['自分の話を、本当2つとウソ1つで書きます。', '1人ずつ話が公開されたら、ウソを選びます。', 'ウソを当てると1点。だまされた人の数だけ書いた人にも点が入ります。'] } } },
+    { id: 'ten', type: 'multi', page: 'ten.html', icon: 'watch', bg: '#4a3a10', min: 2, max: 10, anyLang: true, name: { ko: '딱 10초', ja: 'ぴったり10秒' },
+      desc: { ko: '마음속으로 세어서 시계를 딱 맞게 멈추기', ja: '心の中で数えて、時計をぴったり止めよう' }, rank: { field: 'wins', label: { ko: '승리', ja: '勝利' } },
+      info: { time: { ko: '약 1~2분', ja: '約1〜2分' }, tip: { ko: '언어가 달라도 함께 할 수 있어요', ja: '言語が違っても一緒に遊べます' }, rules: {
+        ko: ['시계는 처음 3초만 숫자가 보여요.', '마음속으로 세다가 목표 시간에 시계를 눌러 멈춰요.', '목표를 바꿔 가며 3판! 오차를 더해서 가장 작은 사람이 이겨요.'],
+        ja: ['時計の数字が見えるのは最初の3秒だけです。', '心の中で数えて、目標の時間に時計を押して止めます。', '目標を変えて3回！誤差の合計が一番小さい人の勝ちです。'] } } },
     { id: 'react', type: 'solo',  page: 'react.html', icon: 'bolt', bg: '#2a2466', min: 1, max: 1, name: { ko: '반응속도 테스트', ja: '反射神経テスト' },
       desc: { ko: '초록불이 켜지면 바로 터치!', ja: '緑になったらすぐタップ！' }, rank: { field: 'avg', label: { ko: '평균 기록', ja: '平均記録' }, asc: true, unit: 'ms' },
       info: { time: { ko: '약 1분', ja: '約1分' }, rules: {
@@ -168,6 +183,21 @@
     if (db) db.ref('users/' + NG.me.uid).update({ name, av: NG.me.av, lang: NG.ui, lastSeen: NG.TS() }).catch(() => {});
     return NG.me;
   };
+  // 닉네임 비밀번호(선택, 숫자 4자리): users/{uid}/pin 에 해시만 저장하고, 맞힌 기기는 기억한다.
+  // 서버 없이 화면에서만 확인하므로 장난·실수로 남의 닉네임을 쓰는 것을 막는 용도 (완전한 보안은 아님)
+  const pinMem = (uid, h) => { try { const m = JSON.parse(localStorage.getItem('dm-pin') || '{}'); if (h) { m[uid] = h; localStorage.setItem('dm-pin', JSON.stringify(m)); } return m[uid] || null; } catch { return null; } };
+  NG.pinOK = !!(window.crypto && crypto.subtle);
+  const pinHash = async (uid, pin) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`didi|${uid}|${pin}`)))].map(b => b.toString(16).padStart(2, '0')).join('');
+  // 반환: 'ok' | 'need'(비밀번호가 걸린 닉네임) | 'wrong'. 서버에 연결되지 않으면 막지 않는다
+  NG.checkPin = async (name, pin) => {
+    if (!db || !NG.pinOK) return 'ok';
+    const uid = NG.uidOf(name), ref = db.ref(`users/${uid}/pin`);
+    const saved = await Promise.race([ref.once('value').then(s => s.val()), new Promise(r => setTimeout(r, 4000, null))]).catch(() => null);
+    const h = pin ? await pinHash(uid, pin) : null;
+    if (saved && pinMem(uid) !== saved && h !== saved) return h ? 'wrong' : 'need';
+    if (h) { pinMem(uid, h); if (h !== saved) await ref.parent.update({ name: String(name).trim().slice(0, 10), pin: h }).catch(() => NG.toast(NG.t('noServerText'))); }   // 처음 걸거나, 이미 통과한 기기에서 새 번호로 변경
+    return 'ok';
+  };
   NG.logout = () => { NG.me = null; try { localStorage.removeItem('dm-user'); } catch {} };
 
   // ═══════════════════ 픽셀 아트 (아바타 16×16 · UI 아이콘) ═══════════════════
@@ -223,6 +253,9 @@
     ] },
   ];
   const ICONS = {
+    scale: ['.......kk.......', '......kyyk......', '.kkkkkkyykkkkkk.', '.kyyyyyyyyyyyyk.', '.kkkkkkyykkkkkk.', '..kk..kyyk..kk..', '.k..k.kyyk.k..k.', '.k..k.kyyk.k..k.', 'kkkkkkkyykkkkkkk', 'kggggkkyykkooook', '.kkkk.kyyk.kkkk.', '......kyyk......', '......kyyk......', '....kkyyyykk....', '...kyyyyyyyyk...', '...kkkkkkkkkk...'],
+    nose: ['................', '...kkkkkk.......', '..knnnnnnk......', '.knnnnnnnnk.....', '.knffffffnk.....', 'kffffffffffk....', 'kfffkffkfffk....', 'kfffkffkfffkkkkk', 'kfffffffffffffok', 'kfffffffffffffok', 'kfppfffffppkkkkk', 'kffffkkkfffk....', '.kffffffffk.....', '..kkkkkkkk......', '.kggggggggk.....', '.kkkkkkkkkk.....'],
+    watch: ['......kkkk......', '......kyyk......', '.......kk.......', '.....kkkkkk.....', '...kkggggggkk...', '..kggwwwwwwggk..', '..kgwwwwkwwwgk..', '.kggwwwwkwwwggk.', '.kgwwwwwkwwwwgk.', '.kgwwwwwkkkkwgk.', '.kgwwwwwwwwwwgk.', '.kggwwwwwwwwggk.', '..kgwwwwwwwwgk..', '..kggwwwwwwggk..', '...kkggggggkk...', '.....kkkkkk.....'],
     pad: ['..kkkkkkkkkkkk..', '.kllllllllllllk.', 'klvvwvvvvvvyvvvk', 'kvvwwwvvvvvpvmvk', 'kvvvwvvvvvvvgvvk', 'kvvvvvvvvvvvvvvk', 'kvvvvkkkkkkvvvvk', 'kvvvk......kvvvk', '.kkk........kkk.'],
     palette: ['................', '................', '.....kkkkkk.....', '...kknnnnnnkk...', '..knnpnnnnynnk..', '.knnppnnnnyynnk.', '.knnnnnnnnnnnnk.', '.kngnnnnnnnnmnk.', '.knggnnnnnnmmnk.', '.knnnnnkkknnnnk.', '.knnvnk...knnnk.', '..knvvnkkknnnk..', '...kknnnnnnkk...', '.....kkkkkk.....', '................', '................'],
     bolt: ['................', '........kkkkkk..', '.......kqyyyk...', '......kqyyyk....', '.....kqyyyk.....', '....kqyyykkkkk..', '...kqyyyyyyyyk..', '..kkkkkyyyyyk...', '......kyyyok....', '.....kyyyok.....', '....kyyook......', '...kyyook.......', '...kyok.........', '..kyok..........', '..kkk...........', '................'],
@@ -293,7 +326,7 @@
   NG.watchPresence = (cb) => {
     if (!db) return () => {};
     const ref = db.ref('presence');
-    const fn = (sn) => { const all = sn.val() || {}; const now = Date.now();
+    const fn = (sn) => { const all = sn.val() || {}; const now = NG.now();
       const list = Object.entries(all).map(([uid, v]) => ({ uid, ...v })).filter(v => v && v.name && now - (v.updatedAt || 0) < 2 * 60 * 1000)
         .sort((a, b) => (a.uid === (NG.me && NG.me.uid) ? -1 : b.uid === (NG.me && NG.me.uid) ? 1 : 0) || (a.status !== 'lobby') - (b.status !== 'lobby') || a.name.localeCompare(b.name));
       cb(list); };
@@ -323,16 +356,22 @@
     constructor(gameId, code) {
       this.game = gameId; this.code = code; this.ref = db ? db.ref(`rooms/${gameId}/${code}`) : null;
       this.players = {}; this.state = null; this.isHost = false; this.offs = []; this.hostTimer = null; this.hostFn = null;
-      this.nameCache = {}; this.lastChatKey = null; this.handlers = { players: [], state: [], chat: [] };
+      this.nameCache = {}; this.avCache = {}; this.leftAt = {}; this.bye = {}; this.joinedAt = null; this.lastChatKey = null; this.handlers = { players: [], state: [], chat: [] };
       this.maxPlayers = (NG.game(gameId) || {}).max || 10;
     }
     on(ev, fn) { this.handlers[ev].push(fn); return this; }
     emit(ev, ...a) { for (const f of this.handlers[ev]) { try { f(...a); } catch (e) { console.error(e); } } }
     listen(ref, ev, fn) { ref.on(ev, fn); this.offs.push(() => ref.off(ev, fn)); }
-    playerList() { return Object.entries(this.players).map(([id, p]) => ({ id, ...p })).sort((a, b) => (a.joinedAt - b.joinedAt) || (a.id < b.id ? -1 : 1)); }
+    playerList() { return Object.entries(this.players).map(([id, p]) => ({ id, ...p })).sort((a, b) => ((a.joinedAt || Infinity) === (b.joinedAt || Infinity) ? 0 : (a.joinedAt || Infinity) - (b.joinedAt || Infinity)) || (a.id < b.id ? -1 : 1)); }
     active() { return this.playerList().slice(0, this.maxPlayers); }
     nameOf(id) { const n = this.players[id] && String(this.players[id].name || '').slice(0, 10); if (n) this.nameCache[id] = n; return n || this.nameCache[id] || '?'; }
-    avOf(id) { return (this.players[id] && +this.players[id].av) || 0; }
+    avOf(id) { if (this.players[id]) this.avCache[id] = +this.players[id].av || 0; return this.avCache[id] || 0; }
+    // 아직 게임에 남아 있는 사람인지. 접속이 끊긴 사람은 grace초 동안 남아 있는 것으로 보고, 직접 나간 사람(bye)은 바로 false.
+    // 게임 진행 판정(차례 넘기기·탈락)에는 room.players 대신 이걸 쓴다
+    present(id, grace = 20) {
+      if (this.players[id]) return true;
+      return !!this.leftAt[id] && !this.bye[id] && Date.now() - this.leftAt[id] < grace * 1000;
+    }
     hostId() { const a = this.active(); return a.length ? a[0].id : null; }
 
     // 입장. 실패 시 {error: 문구} 반환
@@ -342,7 +381,7 @@
       try {
         const cur = (await this.ref.child('players').once('value')).val() || {};
         const others = Object.keys(cur).filter(id => id !== me.uid);
-        if (cur[me.uid] && cur[me.uid].sid && cur[me.uid].sid !== NG.sid && Date.now() - (cur[me.uid].seen || 0) < 40000) return { error: NG.t('dupNick', me.name) };
+        if (cur[me.uid] && cur[me.uid].sid && cur[me.uid].sid !== NG.sid && NG.now() - (cur[me.uid].seen || 0) < 40000) return { error: NG.t('dupNick', me.name) };
         if (others.length === 0) {
           // 빈 방: 이전 기록 정리하고 내 언어로 새로 연다
           await this.ref.set({ state: { ...freshState, lang: NG.ui, langSet: true, phase: 'lobby' } }).catch(() => {});
@@ -355,21 +394,30 @@
 
       const meRef = this.ref.child('players/' + me.uid);
       meRef.onDisconnect().remove();
+      await this.ref.child('bye/' + me.uid).remove().catch(() => {});
       await meRef.set({ name: me.name, av: me.av, sid: NG.sid, joinedAt: NG.TS(), seen: NG.TS() }).catch(() => {});
+      this.joinedAt = await meRef.child('joinedAt').once('value').then(s => s.val()).catch(() => null) || NG.now();
       this.seenTimer = setInterval(() => meRef.update({ seen: NG.TS() }).catch(() => {}), 15000);
       NG.setPresence(this.game, this.code);
 
       this.listen(db.ref('.info/connected'), 'value', (s) => {
         const on = !!s.val(); this.connected = on;
-        if (on) { meRef.onDisconnect().remove(); meRef.update({ name: me.name, av: me.av, sid: NG.sid }); }
+        // 다시 연결되면 처음 입장한 시각까지 되살린다 (빠지면 방장 순서가 뒤바뀜)
+        if (on) { meRef.onDisconnect().remove(); meRef.update({ name: me.name, av: me.av, sid: NG.sid, joinedAt: this.joinedAt, seen: NG.TS() }).catch(() => {}); }
+        // 끊긴 동안에는 방장 일을 멈춘다. 돌아온 직후에도 최신 상태를 받을 때까지 잠깐 기다려서, 낡은 상태로 덮어쓰지 않게 한다
+        clearTimeout(this.resumeTimer);
+        if (!on) { this.wasOff = true; this.hold = true; this.updateHost(); }
+        else if (this.wasOff) { this.wasOff = false; this.resumeTimer = setTimeout(() => { this.hold = false; this.updateHost(); this.emit('players', this.playerList(), {}); }, 1500); }
         this.emit('players', this.playerList(), { connected: on });
       });
       this.listen(this.ref.child('players'), 'value', (s) => {
         const next = s.val() || {}; const notes = [];
         for (const id of Object.keys(next)) if (!this.players[id] && id !== me.uid) notes.push(NG.t('joined', String(next[id].name || '?').slice(0, 10)));
-        for (const id of Object.keys(this.players)) if (!next[id]) notes.push(NG.t('left', this.nameOf(id)));
-        this.players = next; this.updateHost(); this.emit('players', this.playerList(), { notes });
+        for (const id of Object.keys(this.players)) if (!next[id]) { this.nameOf(id); this.avOf(id); this.leftAt[id] = Date.now(); notes.push(NG.t('left', this.nameOf(id))); }
+        for (const id of Object.keys(next)) delete this.leftAt[id];
+        const wasHost = this.isHost; this.players = next; this.updateHost(); if (wasHost) this.updateLobby(); this.emit('players', this.playerList(), { notes });
       });
+      this.listen(this.ref.child('bye'), 'value', (s) => { this.bye = s.val() || {}; });
       this.listen(this.ref.child('state'), 'value', (s) => { this.state = s.val(); this.emit('state', this.state); this.updateLobby(); });
       this.listen(this.ref.child('chat').limitToLast(30), 'child_added', (s) => {
         const m = s.val(); if (!m) return;
@@ -380,9 +428,9 @@
       return { ok: true };
     }
     updateHost() {
-      const nowHost = this.hostId() === (NG.me && NG.me.uid);
+      const nowHost = !this.hold && this.hostId() === (NG.me && NG.me.uid);
       if (nowHost && !this.isHost) { this.isHost = true; if (this.hostFn) { clearInterval(this.hostTimer); this.hostTimer = setInterval(() => { try { this.hostFn(); } catch (e) { console.error(e); } }, 1000); } if (this.ref) db.ref('lobby/' + this.code).onDisconnect().remove(); this.updateLobby(); }
-      else if (!nowHost && this.isHost) { this.isHost = false; clearInterval(this.hostTimer); this.hostTimer = null; }
+      else if (!nowHost && this.isHost) { this.isHost = false; clearInterval(this.hostTimer); this.hostTimer = null; if (this.connected !== false) db.ref('lobby/' + this.code).onDisconnect().cancel().catch(() => {}); }
     }
     setHostLoop(fn) { this.hostFn = fn; if (this.isHost) { clearInterval(this.hostTimer); this.hostTimer = setInterval(() => { try { fn(); } catch (e) { console.error(e); } }, 1000); } }
     pushState(state) { this.state = state; if (this.ref) this.ref.child('state').set(state).catch(() => {}); this.emit('state', state); this.updateLobby(); }
@@ -398,10 +446,12 @@
     }
     async leave() {
       for (const f of this.offs) { try { f(); } catch {} } this.offs = [];
-      clearInterval(this.hostTimer); clearInterval(this.seenTimer); this.hostTimer = null;
+      clearInterval(this.hostTimer); clearInterval(this.seenTimer); clearTimeout(this.resumeTimer); this.hostTimer = null;
       if (this.ref && NG.me) {
-        try { await this.ref.child('players/' + NG.me.uid).remove(); } catch {}
-        if (this.isHost) { try { await db.ref('lobby/' + this.code).remove(); } catch {} }
+        // 다른 사람이 남아 있으면 로비 색인은 다음 방장이 이어받는다 (여기서 지우면 새 방장이 쓴 것까지 지워짐)
+        const others = Object.keys(this.players).some(id => id !== NG.me.uid);
+        if (this.isHost) { const lob = db.ref('lobby/' + this.code); try { await lob.onDisconnect().cancel(); if (!others) await lob.remove(); } catch {} }
+        try { await this.ref.update({ ['players/' + NG.me.uid]: null, ['bye/' + NG.me.uid]: others ? NG.TS() : null }); } catch {}
       }
       NG.setPresence('lobby');
       this.isHost = false;
@@ -467,7 +517,7 @@
   NG.touchProfile = (gameId) => { if (db && NG.me) db.ref(`stats/${gameId}/${NG.me.uid}`).update({ name: NG.me.name, av: NG.me.av }).catch(() => {}); };
   NG.leaderboard = async (gameId, field = 'wins', limit = 20, asc = false) => {
     if (!db) return [];
-    const snap = await db.ref(`stats/${gameId}`).orderByChild(field).limitToLast(asc ? 200 : limit).once('value');
+    const snap = await db.ref(`stats/${gameId}`).orderByChild(field)[asc ? 'startAt' : 'endAt'](asc ? 0 : Number.MAX_SAFE_INTEGER)[asc ? 'limitToFirst' : 'limitToLast'](limit).once('value');
     const rows = []; snap.forEach(c => { const v = c.val(); if (v && v[field] != null) rows.push({ uid: c.key, ...v }); });
     rows.sort((a, b) => asc ? a[field] - b[field] : b[field] - a[field]);
     return rows.slice(0, limit);

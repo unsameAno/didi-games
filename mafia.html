@@ -229,7 +229,7 @@
   // state(방장이 관리). 역할 정보도 여기에 들어 있고, 화면에서만 가린다(친구끼리 하는 게임이라는 전제).
   const fresh = () => ({ phase: 'lobby', gid: 0, day: 0, cfg: defCfg(), roles: {}, order: [], alive: [], lovers: [], used: {}, contact: {}, seduced: '', step: 0, steps: [], timeLeft: 0, ann: { n: 0, items: [] }, res: null, seen: {}, pub: {}, info: {}, winner: '', wuid: '', next: '' });
   let state = fresh();
-  let nact = {}, votes = {}, sel = null, myVoteKey = '', keys = {}, lastAnn = 0, lastCue = '', goneCnt = {}, showRole = false, firstState = true;
+  let nact = {}, votes = {}, sel = null, myVoteKey = '', keys = {}, lastAnn = 0, lastCue = '', showRole = false, firstState = true;
   const me = () => NG.me.uid;
   const cfg = () => ({ ...defCfg(), ...(state.cfg || {}), extra: { ...((state.cfg || {}).extra || {}) } });
   const order = () => arr(state.order), alive = () => arr(state.alive);
@@ -259,7 +259,7 @@
   $('roleModal').addEventListener('click', () => { showRole = false; renderRole(); });
 
   // ═════════ 방장 진행 ═════════
-  const push = (patch) => { state = { ...state, ...patch }; room.pushState(state); };
+  const push = (patch) => room.pushState({ ...state, ...patch });   // state는 여기서 바꾸지 않는다: 'state' 이벤트가 이전 단계와 비교해 뱃지·음성·선택 초기화를 처리함
   const announce = (st, items) => ({ n: ((st.ann && st.ann.n) || 0) + 1, items });
   function setCfg(patch, manual = true) { if (!room.isHost || state.phase !== 'lobby') return; const c = { ...cfg(), ...patch }; if (manual) c.auto = false; if (c.extra.medium) c.reveal = false; push({ cfg: c }); }
   function winCheck(roles, al) {
@@ -320,7 +320,7 @@
   }
   // 게임 중단(방장): 대기실로 돌아가고 이 판은 랭킹·뱃지를 기록하지 않음 (역할 설정은 유지)
   const stopper = NG.bindStop(room, { btn: $('stopBtn'), playing: () => state.phase !== 'lobby' && state.phase !== 'end',
-    stop: (keep) => { for (const p of ['nact', 'vote', 'mchat']) room.ref.child(p).remove().catch(() => {}); goneCnt = {}; push({ ...fresh(), ...keep, cfg: { ...cfg() } }); },
+    stop: (keep) => { for (const p of ['nact', 'vote', 'mchat']) room.ref.child(p).remove().catch(() => {}); push({ ...fresh(), ...keep, cfg: { ...cfg() } }); },
     onStopped: () => { try { speechSynthesis.cancel(); } catch {} showRole = false; } });
   function endGame(st) {
     push({ ...st, phase: 'end', timeLeft: 0 });
@@ -328,18 +328,26 @@
     const winners = st.winner === 'joker' ? [st.wuid] : o.filter(id => st.winner === 'maf' ? MAF_TEAM.includes(roles[id]) : (!MAF_TEAM.includes(roles[id]) && roles[id] !== 'joker'));
     NG.recordTeam(GAME, o, winners);
   }
+  // '동시에' 밤: 능력을 쓸 수 있는 사람이 모두 골랐는지. 다 골랐어도 몇 초 뒤에 넘어가서 누가 마지막에 골랐는지 티가 덜 나게 한다
+  const allPicked = () => { const p = picksOf(); return alive().filter(id => { const r = roleOf(id); return NIGHT_ROLES.includes(r) && !(r === 'reporter' && (state.day < 2 || (state.used || {}).reporter)); }).every(id => p[id]); };
   room.setHostLoop(() => {
     const st = room.state; if (!room.isHost || !st) return; state = { ...fresh(), ...st }; const ph = st.phase;
     if (ph === 'lobby') { const c = cfg(); if (c.auto) { const r = reco(Math.max(MIN, room.active().length)); if (r.maf !== c.maf || r.doc !== c.doc || r.pol !== c.pol) setCfg(r, false); } return; }
     if (ph === 'end') return;
-    // 게임 중 20초 넘게 사라진 사람은 탈락 처리
-    for (const id of alive()) { if (room.players[id]) goneCnt[id] = 0; else if ((goneCnt[id] = (goneCnt[id] || 0) + 1) === 20) { const al2 = alive().filter(x => x !== id), w = winCheck(state.roles, al2); state = { ...state, alive: al2, ann: announce(state, [{ type: 'gone', uid: id }]) }; if (w && ph !== 'result' && ph !== 'morning') { state.winner = w; endGame(state); return; } } }
+    // 직접 나갔거나 20초 넘게 끊긴 사람은 탈락 처리. 결과·아침 화면 중에는 그 화면이 끝난 다음에 처리한다
+    const gone = ph === 'result' || ph === 'morning' ? [] : alive().filter(id => !room.present(id));
+    if (gone.length) {
+      const al2 = alive().filter(id => !gone.includes(id)), w = winCheck(state.roles, al2);
+      const next = { ...state, alive: al2, ann: announce(state, gone.map(uid => ({ type: 'gone', uid }))) };
+      if (w) endGame({ ...next, winner: w }); else room.pushState(next);
+      return;
+    }
     const tl = state.timeLeft, dec = () => push({ timeLeft: tl - 1 });
     if (ph === 'role') tl <= 1 ? toDay(state) : dec();
     else if (ph === 'day') tl <= 1 ? toVote(state) : dec();
     else if (ph === 'vote') { const v = votes[dkey()] || {}, here = alive().filter(id => room.players[id]); (tl <= 1 || (here.length && here.every(id => v[id]))) ? resolveVote(state) : dec(); }
     else if (ph === 'result') tl <= 1 ? (state.next === 'end' ? endGame(state) : toNight(state)) : dec();
-    else if (ph === 'night') { if (tl > 1) dec(); else { const ss = arr(state.steps), i = (state.step || 0) + 1; i < ss.length ? push({ step: i, timeLeft: stepDur(ss[i]) }) : resolveNight(state); } }
+    else if (ph === 'night') { if (curStep() === 'all' && tl > 6 && allPicked()) push({ timeLeft: 3 + Math.floor(Math.random() * 4) }); else if (tl > 1) dec(); else { const ss = arr(state.steps), i = (state.step || 0) + 1; i < ss.length ? push({ step: i, timeLeft: stepDur(ss[i]) }) : resolveNight(state); } }
     else if (ph === 'morning') tl <= 1 ? (state.next === 'end' ? endGame(state) : toDay(state)) : dec();
   });
 

@@ -203,7 +203,7 @@
   try { history.replaceState(null, '', '#' + code.toLowerCase()); } catch {}
   const room = new NG.Room(GAME, code);
   let drawSeconds = 120, bPrev = '', bDrawAt = 0;
-  const fresh = () => ({ phase: 'lobby', round: 0, totalRounds: 0, drawer: null, word: '', reading: '', accept: [], category: '', level: 1, timeLeft: 0, scores: {}, winner: null, order: [], drawSec: drawSeconds, candidates: [] });
+  const fresh = () => ({ phase: 'lobby', round: 0, totalRounds: 0, drawer: null, word: '', reading: '', accept: [], category: '', level: 1, timeLeft: 0, scores: {}, winner: null, order: [], turns: [], drawSec: drawSeconds, candidates: [] });
   let state = fresh(), lastSeenRound = -1;
   const amDrawer = () => (state.phase === 'draw' || state.phase === 'pick') && state.drawer === NG.me.uid;
   const canDraw = () => state.phase === 'draw' && state.drawer === NG.me.uid;
@@ -265,6 +265,7 @@
     buf = cur ? [cur.pts[cur.pts.length - 1]] : []; if (drawing) scheduleFlush();
   }
   function renderTools() {
+    const key = canDraw() + '|' + color + '|' + size; if (renderTools._k === key) return; renderTools._k = key;   // 매초 다시 그리면 누르는 순간 버튼이 바뀌어 클릭이 씹힘
     const w = $('tools'); w.innerHTML = ''; if (!canDraw()) return;
     for (const c of COLORS) { const b = NG.el('div', 'swatch' + (c === color ? ' on' : '')); b.style.background = c; b.addEventListener('click', () => { color = c; renderTools(); }); w.appendChild(b); }
     for (const s of SIZES) { const b = NG.el('div', 'size' + (s === size ? ' on' : '')); const i = NG.el('i'); i.style.width = i.style.height = (s + 2) + 'px'; b.appendChild(i); b.addEventListener('click', () => { size = s; renderTools(); }); w.appendChild(b); }
@@ -293,14 +294,16 @@
     const banner = $('banner'), h2 = banner.querySelector('h2'), bt = $('bannerText'); banner.classList.remove('hidden');
     if (state.phase === 'lobby') { h2.textContent = act.length < 2 ? t('waitFriends') : t('ready'); bt.textContent = act.length < 2 ? t('shareCode', code) : (room.isHost ? t('pressStart') : t('waitHost', room.nameOf(room.hostId()))); }
     else if (state.phase === 'pick') {
-      if (amDrawer()) {
+      const pk = amDrawer() ? state.round + '|' + state.candidates.map(c => c.word).join() : '';
+      if (pk && render._pk === pk && $('pickNote')) $('pickNote').textContent = t('pickNote', state.timeLeft);   // 버튼은 그대로 두고 남은 시간만 갱신
+      else if (amDrawer()) {
         h2.textContent = t('pickTitle'); bt.innerHTML = ''; const wrap = NG.el('div', 'pick');
         (state.candidates || []).forEach((c, i) => {
           const b = NG.el('button', 'lv' + c.level); b.appendChild(NG.el('span', '', c.reading && norm(c.reading) !== norm(c.word) ? `${c.word}（${c.reading}）` : c.word));
           b.appendChild(NG.el('small', '', `${lvName(c.level)} · ${catName(c.category)} · ${t('pts', LEVEL_PTS[c.level])}`));
           b.addEventListener('click', () => room.ref.child('pick').set({ by: NG.me.uid, round: state.round, idx: i }).catch(() => {})); wrap.appendChild(b);
         });
-        bt.appendChild(wrap); const note = NG.el('div', 'muted', t('pickNote', state.timeLeft)); note.style.cssText = 'margin-top:10px;font-size:13px'; bt.appendChild(note);
+        bt.appendChild(wrap); const note = NG.el('div', 'muted', t('pickNote', state.timeLeft)); note.id = 'pickNote'; render._pk = pk; note.style.cssText = 'margin-top:10px;font-size:13px'; bt.appendChild(note);
       } else { h2.textContent = t('pickingBy', drawerName); bt.textContent = t('pleaseWait'); }
     }
     else if (state.phase === 'draw') banner.classList.add('hidden');
@@ -341,12 +344,14 @@
     const e = pool[Math.floor(Math.random() * pool.length)]; avoid.add(e.word); return e;
   }
   const makeCandidates = (lang) => { const a = new Set(); return [pickOne(lang, 0, a), pickOne(lang, 1, a), pickOne(lang, 1, a), pickOne(lang, 2, a)]; };
-  function startGame() { const ids = room.active().map(p => p.id); state = { ...fresh(), lang: state.lang, langSet: true, order: ids, totalRounds: ids.length * ROUNDS_PER_PLAYER, scores: {}, drawSec: drawSeconds }; beginRound(0); }
+  function startGame() { const ids = room.active().map(p => p.id); state = { ...fresh(), lang: state.lang, langSet: true, order: ids, turns: ids, totalRounds: ids.length * ROUNDS_PER_PLAYER, scores: {}, drawSec: drawSeconds }; beginRound(0); }
   function beginRound(r) {
-    const alive = state.order.filter(id => room.players[id]);
-    if (alive.length < 2) { state.phase = 'lobby'; room.pushState(state); return; }
+    if (state.order.filter(id => room.present(id)).length < 2) { state.phase = 'lobby'; room.pushState(state); return; }
+    // 그리는 순서(turns)는 시작할 때 정한 그대로. 나간 사람 차례만 건너뛴다
+    const turns = state.turns.length ? state.turns : state.order;
+    while (r < state.totalRounds && !room.present(turns[r % turns.length])) r++;
     if (r >= state.totalRounds) return endGame();
-    state.round = r; state.drawer = alive[r % alive.length]; state.candidates = makeCandidates(state.lang || 'ko');
+    state.round = r; state.drawer = turns[r % turns.length]; state.candidates = makeCandidates(state.lang || 'ko');
     { const upd = {}; for (const c of state.candidates) { usedWords.add(usedKey(c.word)); upd[usedKey(c.word)] = true; } room.ref.child('used').update(upd).catch(() => {}); }
     Object.assign(state, { word: '', reading: '', accept: [], category: '', level: 1, phase: 'pick', timeLeft: PICK_SECONDS, winner: null });
     room.ref.child('strokes').remove().catch(() => {}); room.ref.child('pick').remove().catch(() => {}); room.pushState(state);
@@ -355,15 +360,17 @@
   function endRound(winner) { state.scores = state.scores || {}; const base = LEVEL_PTS[state.level] || 15; if (winner) { state.scores[winner] = (state.scores[winner] || 0) + base + Math.ceil(state.timeLeft / 8); state.scores[state.drawer] = (state.scores[state.drawer] || 0) + Math.round(base / 2); } state.winner = winner; state.phase = 'reveal'; state.timeLeft = REVEAL_SECONDS; room.pushState(state); }
   function endGame() {
     state.phase = 'end'; room.pushState(state);
-    const alive = state.order.filter(id => room.players[id]); const ranked = alive.map(id => [id, state.scores[id] || 0]).sort((a, b) => b[1] - a[1]);
+    const alive = state.order.filter(id => room.present(id)); const ranked = alive.map(id => [id, state.scores[id] || 0]).sort((a, b) => b[1] - a[1]);
     if (alive.length > 1) NG.recordResult(GAME, { winner: ranked[0] && ranked[0][1] > 0 ? ranked[0][0] : null, players: alive, scores: Object.fromEntries(alive.map(id => [id, state.scores[id] || 0])) });
   }
   room.setHostLoop(() => {
-    if (state.phase === 'pick') { if (!room.players[state.drawer]) return beginRound(state.round + 1); state.timeLeft--; if (state.timeLeft <= 0) return beginDraw(0); room.pushState(state); }
-    else if (state.phase === 'draw') { if (!room.players[state.drawer]) return endRound(null); state.timeLeft--; if (state.timeLeft <= 0) return endRound(null); room.pushState(state); }
+    if (state.phase === 'pick') { if (!room.present(state.drawer)) return beginRound(state.round + 1); state.timeLeft--; if (state.timeLeft <= 0) return beginDraw(0); room.pushState(state); }
+    else if (state.phase === 'draw') { if (!room.present(state.drawer)) return endRound(null); state.timeLeft--; if (state.timeLeft <= 0) return endRound(null); room.pushState(state); }
     else if (state.phase === 'reveal') { state.timeLeft--; if (state.timeLeft <= 0) beginRound(state.round + 1); }
   });
-  function hostOnChat(m) { if (!room.isHost || state.phase !== 'draw' || m.by === state.drawer || !(state.order || []).includes(m.by)) return; if (m.round === state.round && isAnswer(m.text)) endRound(m.by); }
+  function hostOnChat(m) { if (!room.isHost || state.phase !== 'draw' || m.by === state.drawer || !room.active().some(p => p.id === m.by)) return; if (m.round !== state.round || !isAnswer(m.text)) return;
+    if (!state.order.includes(m.by)) state.order = [...state.order, m.by];   // 중간에 들어온 사람도 맞히면 점수를 받고 기록에 들어간다 (그리는 순서는 다음 판부터)
+    endRound(m.by); }
   $('startBtn').addEventListener('click', () => { if (room.isHost) startGame(); });
   // 게임 중단(방장): 대기실로 돌아가고 이 판은 기록하지 않음
   const stopper = NG.bindStop(room, { btn: $('stopBtn'), playing: () => state.phase !== 'lobby' && state.phase !== 'end',
@@ -379,7 +386,7 @@
   // ───── 연결
   room.on('players', (list, info) => { if (info && info.connected != null) { $('status').textContent = t(info.connected ? 'connected' : 'connecting'); $('status').className = 'status' + (info.connected ? ' on' : ''); } for (const n of (info && info.notes) || []) NG.addMsg('sys', '', n); render(); })
       .on('state', (s) => {
-        state = { ...fresh(), ...(s || {}), scores: (s && s.scores) || {}, order: (s && s.order) || [], accept: (s && s.accept) || [], candidates: (s && s.candidates) || [] };
+        state = { ...fresh(), ...(s || {}), scores: (s && s.scores) || {}, order: (s && s.order) || [], turns: (s && s.turns) || [], accept: (s && s.accept) || [], candidates: (s && s.candidates) || [] };
         if (state.drawSec) drawSeconds = state.drawSec;
         if (NG.Badge) {   // 뱃지용 기록
           const meId = NG.me.uid, ph = state.phase;

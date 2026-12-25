@@ -24,6 +24,9 @@
   .hud .sc small { font-size: 12px; color: #fff; margin-left: 3px; }
   .hud .md { font-size: 12px; font-weight: 700; padding: 4px 8px; color: var(--ink); }
   .hud .md.classic { background: var(--blue, #4d8dff); color: #fff; } .hud .md.casual { background: var(--mint, #2ee6a6); }
+  .hud .rt { display: flex; align-items: center; gap: 12px; }
+  .quit { pointer-events: auto; position: relative; min-height: 0; margin: 0; padding: 4px 8px; font-size: 12px; --dp: 3px; }
+  .quit::after { content: ''; position: absolute; inset: -12px -10px; }   /* 작게 보여도 누르는 영역은 넉넉하게 */
   .bar { height: 12px; background: rgba(0,0,0,.45); box-shadow: 0 0 0 3px rgba(0,0,0,.45); }
   .bar i { display: block; height: 100%; width: 100%; background: var(--mint, #2ee6a6); transform-origin: left; }
   .bar.low i { background: var(--pink, #ff4d8d); }
@@ -65,7 +68,7 @@
 <div class="wrap">
   <div class="field pxb" id="stage">
     <canvas id="cv"></canvas>
-    <div class="hud hidden" id="hud"><div class="bar" id="bar"><i id="barI"></i></div><div class="row"><span class="sc" id="sc">0<small data-t="pts"></small></span><span class="md" id="md"></span></div></div>
+    <div class="hud hidden" id="hud"><div class="bar" id="bar"><i id="barI"></i></div><div class="row"><span class="sc" id="sc">0<small data-t="pts"></small></span><span class="rt"><span class="md" id="md"></span><button type="button" class="quit btn-ghost" id="quitBtn"></button></span></div></div>
     <div class="ov" id="ov"></div>
   </div>
   <div class="acts hidden" id="acts">
@@ -81,13 +84,13 @@
 (() => {
   if (!NG.requireLogin()) return;
   NG.addT({
-    ko: { gameName: '사과게임', pts: '점', again2: '다시 도전', changeMode: '모드 바꾸기', seeRank: '랭킹 보기', toLobby: '로비로', modeHint: '▶ 모드를 눌러 시작', keyHint: 'PC는 1 / 2 키',
+    ko: { gameName: '사과게임', pts: '점', again2: '다시 도전', changeMode: '모드 바꾸기', quit: '그만하기', quitSure: '한 번 더!', noMoves: '더 지울 수 있는 사과가 없어요', seeRank: '랭킹 보기', toLobby: '로비로', modeHint: '▶ 모드를 눌러 시작', keyHint: 'PC는 1 / 2 키',
       intro: '드래그한 사각형 안의 숫자 합이 <b>10</b>이 되면<br>사과가 사라져요! 제한시간 120초',
       mClassic: '클래식', mClassicD: '다 못 지울 수도 있는<br>완전 랜덤 숫자', mCasual: '캐주얼', mCasualD: '전부 지울 수 있는<br>해답이 숨어 있어요',
       bestPill: (v) => `최고 ${v}점`, noBest: '첫 도전!', bestCard: (v) => v == null ? '최고 --점' : `최고 ${v}점`,
       resLbl: '점수', apples: (n) => `사과 ${n}개`, bonus: (n) => `시간 보너스 +${n}`, perfect: '전부 지웠어요!', newRec: '최고 기록 경신!', prevBest: (v) => `이전 최고 ${v}점`, myRank: (n) => `현재 랭킹 ${n}위`,
       grade: (n) => n >= 130 ? '사과의 대왕!' : n >= 120 ? '사과 장인!' : n >= 100 ? '사과 농장주!' : n >= 70 ? '꽤 잘 따요' : n >= 30 ? '조금만 더!' : '아직 풋사과…' },
-    ja: { gameName: 'りんごゲーム', pts: '点', again2: 'もう一回', changeMode: 'モード変更', seeRank: 'ランキング', toLobby: 'ロビーへ', modeHint: '▶ モードをタップしてスタート', keyHint: 'PCは 1 / 2 キー',
+    ja: { gameName: 'りんごゲーム', pts: '点', again2: 'もう一回', changeMode: 'モード変更', quit: 'やめる', quitSure: 'もう一度！', noMoves: 'もう消せるりんごがありません', seeRank: 'ランキング', toLobby: 'ロビーへ', modeHint: '▶ モードをタップしてスタート', keyHint: 'PCは 1 / 2 キー',
       intro: 'ドラッグした四角の中の数字の合計が<b>10</b>になると<br>りんごが消えます！制限時間120秒',
       mClassic: 'クラシック', mClassicD: '全部消せないことも<br>完全ランダム', mCasual: 'カジュアル', mCasualD: '全部消せる<br>答えが隠れています',
       bestPill: (v) => `ベスト ${v}点`, noBest: '初挑戦！', bestCard: (v) => v == null ? 'ベスト --点' : `ベスト ${v}点`,
@@ -160,7 +163,7 @@
   }
   addEventListener('resize', resize);
 
-  let sel = null, score = 0, cleared = 0, t0 = 0, maxDrag = 0, fast10 = 0, ghosts = [], floats = [], flash = null, lastT = 0, over = false;
+  let sel = null, score = 0, cleared = 0, t0 = 0, maxDrag = 0, fast10 = 0, ghosts = [], floats = [], flash = null, lastT = 0, over = false, stuck = false, quitT = null;
   const FONT = '"Galmuri11","Galmuri9","Noto Sans KR",sans-serif';
   function rectOf(s) { return { r0: Math.min(s.r0, s.r1), r1: Math.max(s.r0, s.r1), c0: Math.min(s.c0, s.c1), c1: Math.max(s.c0, s.c1) }; }
   function stat(rc) { let sum = 0, n = 0; for (let r = rc.r0; r <= rc.r1; r++) for (let c = rc.c0; c <= rc.c1; c++) if (grid[r][c]) { sum += grid[r][c]; n++; } return { sum, n }; }
@@ -202,7 +205,7 @@
     alive = R * C; layout();
   }
   function begin() {
-    newBoard(); sel = null; score = 0; cleared = 0; maxDrag = 0; fast10 = 0; ghosts = []; floats = []; flash = null; over = false;
+    newBoard(); sel = null; score = 0; cleared = 0; maxDrag = 0; fast10 = 0; ghosts = []; floats = []; flash = null; over = false; stuck = false; armQuit(false);
     $('md').className = 'md ' + mode; $('md').textContent = t(mode === 'casual' ? 'mCasual' : 'mClassic'); fmtScore();
     phase = 'cd'; render(); draw(); let n = 3;
     const show = () => { $('ov').innerHTML = `<div class="cd">${n}</div>`; show.n = n; };
@@ -223,6 +226,19 @@
     if (left <= 0) { finish(); return; }
     raf = requestAnimationFrame(frame);
   }
+  // 남은 사과로 합이 정확히 10인 사각형을 만들 수 있는지 (누적합으로 모든 사각형 검사)
+  function hasMove() {
+    const P = Array.from({ length: R + 1 }, () => Array(C + 1).fill(0));
+    for (let r = 0; r < R; r++) for (let c = 0; c < C; c++) P[r + 1][c + 1] = grid[r][c] + P[r][c + 1] + P[r + 1][c] - P[r][c];
+    for (let r0 = 0; r0 < R; r0++) for (let r1 = r0 + 1; r1 <= R; r1++) for (let c0 = 0; c0 < C; c0++) for (let c1 = c0 + 1; c1 <= C; c1++) {
+      const s = P[r1][c1] - P[r0][c1] - P[r1][c0] + P[r0][c0]; if (s === 10) return true; if (s > 10) break;
+    }
+    return false;
+  }
+  // 그만하기: 실수로 누르지 않게 두 번 눌러야 끝남
+  function armQuit(on) { clearTimeout(quitT); armQuit.on = on; $('quitBtn').textContent = t(on ? 'quitSure' : 'quit'); if (on) quitT = setTimeout(() => armQuit(false), 2500); }
+  $('quitBtn').addEventListener('pointerdown', (e) => e.stopPropagation());
+  $('quitBtn').addEventListener('click', () => { if (phase !== 'play') return; if (!armQuit.on) armQuit(true); else { armQuit(false); finish(); } });
   function release() {
     if (!sel) return;
     const rc = rectOf(sel), { sum, n } = stat(rc); sel = null;
@@ -233,6 +249,9 @@
       floats.push({ text: '+' + n, x: ox + (rc.c0 + rc.c1 + 1) * cell / 2, y: oy + (rc.r0 + rc.r1 + 1) * cell / 2, a: 1.2 }); fmtScore();
       if (navigator.vibrate) navigator.vibrate(12);
       if (cleared >= R * C) finish();
+      else if (!hasMove()) {   // 합이 10인 사각형이 하나도 안 남으면 알려 주고 바로 결과로
+        stuck = true; NG.toast(t('noMoves'), 2200); const g = t0; setTimeout(() => { if (phase === 'play' && t0 === g) finish(); }, 1800);
+      }
     } else if (n > 0) { flash = { x: ox + rc.c0 * cell, y: oy + rc.r0 * cell, w: (rc.c1 - rc.c0 + 1) * cell, h: (rc.r1 - rc.r0 + 1) * cell, a: 1 }; }
   }
   function finish() {
@@ -274,7 +293,7 @@
   let pid = null;
   stage.addEventListener('pointerdown', (e) => {
     e.preventDefault();
-    if (phase !== 'play' || pid !== null) return;
+    if (phase !== 'play' || stuck || pid !== null) return;
     const p = cellAt(e); if (!p.inside) return;
     pid = e.pointerId; stage.setPointerCapture?.(pid); sel = { r0: p.r, c0: p.c, r1: p.r, c1: p.c };
   });

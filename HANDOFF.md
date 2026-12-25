@@ -9,7 +9,7 @@
 - 배포 방법: zip을 풀어서 나온 파일들을 GitHub 저장소의 Add file → Upload files에 끌어다 놓고 Commit(같은 이름은 덮어씀, 1~2분 뒤 반영). 사용자가 직접 함. 수정은 모아서 한 번에. Claude 작업 공간에서는 Netlify·Firebase 주소에 접속할 수 없음 → 새 세션에서는 사용자에게 zip을 첨부받아 시작.
 - **zip 파일 이름 규칙**: `didi-games-MMDD[b].zip` (예: didi-games-1116.zip, didi-games-1116b.zip). 날짜를 붙여 구분.
 - Firebase 프로젝트 `ngmind` (Realtime Database, asia-southeast1). 설정값은 common.js 상단 `firebaseConfig`에 하드코딩 (공개 가능한 값).
-  - ⚠️ DB 보안 규칙이 "테스트 모드"라 **2026년 12월 중순쯤 자동으로 잠김**. 그때 게임이 "오프라인"이 되면 Firebase 콘솔 → Realtime Database → 규칙에서 `{"rules":{".read":true,".write":true}}`로 바꾸도록 안내.
+  - ⚠️ 테스트 모드 규칙은 2026년 12월 중순에 만료. Firebase 콘솔 → Realtime Database → 규칙에 `firebase-rules.json` 내용을 붙여넣고 게시한다(경로별 허용. 전부 허용 규칙은 쓰지 않음). 랭킹 기준 필드를 새로 만들면 `stats/$game/.indexOn`에 추가.
 - 폰트: 도트 폰트 Galmuri(갈무리, 한글·일본어 지원)를 CDN으로 불러옴(`common.css` 맨 위 @import, jsdelivr `galmuri@latest`). 못 불러오면 Noto Sans KR로 대체.
 
 ## 파일 구조 (/home/claude/platform에서 작업)
@@ -171,3 +171,29 @@ t=하늘, b=파랑, v=보라, p=핑크, n=갈색, j=카키, i=회색, s=은색, 
 - 아이콘 `apple`(ICON_PAL에 `a` 색 추가). 뱃지 탭 `apple` + 7개: q500(누적 500개, 카운터 `q_apples`), q100/q120/q130(한 판 개수, 두 모드 모두 인정), q_perfect(캐주얼 전부 지우기), q_fast(첫 10초 20개), q_combo(한 번에 5개 이상). `PLAYS`에 `q_plays` 추가, 올라운더 조건 10개로.
 - 검증: 가상 브라우저(390×844, 1280×800)에서 합≠10 드래그 160회 모두 거부, 합=10 드래그는 해당 칸만 지워지고 점수 일치, 캐주얼 전부 지우기→결과 화면까지 확인. 실기기 터치·실제 Firebase 기록/랭킹/뱃지는 미확인.
 - zip 목록에 `apple.html`, `num.html`, `dodge.html` 포함할 것.
+
+## 12/25 버그·로직 수정
+- **방장 push 규칙**: 방장은 `room.pushState(새 state)`만 부르고 게임의 `state` 변수를 먼저 바꾸지 않는다. 먼저 바꾸면 `state` 이벤트에서 이전 단계와 비교가 안 돼 방장만 뱃지·음성·선택 초기화가 빠진다(ingyu, mafia에서 고침).
+- **끊김 유예**: 진행 판정에는 `room.players[id]` 대신 `room.present(id, 초=20)`. 끊긴 사람은 유예 시간 동안 남아 있는 것으로 보고, 직접 나간 사람(`rooms/{game}/{code}/bye/{uid}`)은 바로 빠진다. 눈치 게임은 5초.
+- **재접속**: 처음 `joinedAt`을 되살려 방장 순서 유지. 끊긴 동안과 복귀 후 1.5초는 방장 역할을 멈춤(`hold`).
+- **로비 색인**: 사람이 드나들 때마다 인원 갱신. 방장이 나가도 남은 사람이 있으면 색인을 지우지 않음.
+- **Draw Mind**: `turns`(그리는 순서, 시작 때 고정)와 `order`(참가 기록) 분리. 중간에 들어온 사람도 맞히면 점수. 제시어·도구 버튼을 매초 다시 그리지 않음.
+- **눈치 게임**: 안 누르고 나가면 그 사람이 패배(`reason: 'gone'`). `touchProfile` 추가. 이름 없는 옛 기록은 랭킹에서 `users/{uid}`로 채움.
+- **마피아**: '동시에' 밤에 모두 고르면 3~6초 뒤 진행.
+- **사과게임**: 그만하기(두 번 눌러 확인), 더 지울 수 없으면 알림 후 자동 종료.
+- **닉네임 비밀번호(선택)**: `users/{uid}/pin`에 해시 저장, `NG.checkPin`. 화면에서만 확인하므로 완전한 보안은 아님.
+- **랭킹**: 낮을수록 좋은 기록은 앞에서부터 조회(기록이 200개를 넘으면 1등이 빠지던 문제), 탭을 빨리 바꿔도 목록이 섞이지 않음.
+- 검증: Firebase 에뮬레이터 + 가상 브라우저 여러 개. 실제 폰 여러 대와 실제 Firebase에서는 미확인.
+
+## 12/25 파티 게임 3종 추가 (balance.html · lie.html · ten.html · party.js)
+- 셋 다 멀티 2~10명. 로비 카드·소개 팝업·한국어/일본어·게임 중단 버튼·중간 입장 구경·방장 교체를 지원한다.
+- `party.js`: 세 게임의 공통 틀 `NG.party({...})`. 상단바, 대기실, 시작·한 판 더, 시간 막대, 게임 중단, 방장 판정(0.25초), 뱃지 1회 기록을 맡는다. 새 파티 게임은 `fresh / start / host / draw / key / tick / ended`만 채우면 된다(파일 맨 위 설명 참고). 불러오는 순서: common.js → badges.js → party.js.
+  - 시간은 모두 `state.endAt`(서버 시각) 기준이라 매초 state를 보내지 않는다. 남아 있는 사람 판정은 `room.present`.
+  - 주요 버튼은 party.js 안에서 남색(`.btn-main`)으로 덮어쓴다. 공통 디자인이 정해지면 그 줄만 지우면 된다.
+- **밸런스 게임(balance, 언어 무관)**: 60문제 중 10문제, 선택 10초 → 공개 12초(방장은 '다음으로' 가능). 공개 화면 저울은 많이 고른 쪽으로 기운다. 끝나면 일치율. 랭킹 없음. 문제는 `QS`에 `A / B | 일본어 A / B` 한 줄씩, **반드시 맨 아래에 추가**(줄 순서가 문제 번호). 두 언어의 뜻이 같아야 한다. 경로: `pick/{gid_round}/{uid}`, `used/{문제번호}`.
+- **진진가(lie, 같은 언어끼리)**: 쓰기 150초(한 명 이상 내면 방장이 '이대로 시작' 가능) → 한 명씩 고르기 30초 → 공개 14초. 맞히면 1점, 속인 사람 수만큼 글쓴이 점수. 문장 순서는 방장이 섞는다. 랭킹 wins. 경로: `facts/{gid}/{uid}`, `guess/{gid_turn}/{uid}`.
+- **딱 10초(ten, 언어 무관)**: 3판(10초 → 5~8초 → 12~15초). 처음 3초만 숫자가 보인다. 오차는 0.01초 단위, 한 판 최대 5초(못 멈추면 5초). 합계가 가장 작은 사람이 승리. 랭킹 wins. 경로: `stop/{gid_round}/{uid}` = 걸린 ms.
+- 아이콘 `scale`·`nose`·`watch`, 뱃지 15개(b_*, j_*, s_*) 추가 → 총 83개. 올라운더는 `PLAYS.length`(현재 13개)로 자동 계산.
+- 정답·선택은 다른 게임처럼 DB에 그대로 있어서, 개발자 도구로 보면 미리 알 수 있다(재미용).
+- 검증: Firebase 에뮬레이터(firebase-rules.json 적용)와 가상 브라우저 4~8명으로 처음부터 끝까지 진행. 실기기·실제 Firebase는 미확인.
+- zip 목록에 `party.js`, `balance.html`, `lie.html`, `ten.html`, `firebase-rules.json` 포함할 것.
