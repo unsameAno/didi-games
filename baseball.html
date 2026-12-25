@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#120f1d">
+<title>DIDI Games</title>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="common.css">
+<style>
+  /* 숫자야구 — 상대가 정한 세 자리 숫자를 번갈아 추리 */
+  .wrap { gap: 16px; padding-top: 16px; }
+  .slots { display: flex; justify-content: center; gap: 14px; padding: 3px; }
+  .slot { width: 58px; height: 64px; display: flex; align-items: center; justify-content: center; font-size: 34px; font-weight: 700; color: var(--yellow); background: var(--ink); --bc: var(--line); line-height: 1; } .slot.now { --bc: var(--yellow); }
+  .big .slot { width: 76px; height: 84px; font-size: 46px; }
+  .keys { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 13px 12px; padding: 3px; width: 100%; max-width: 420px; margin: 0 auto; } .keys button { font-size: 20px; padding: 8px 0; min-height: 48px; margin: 0; }
+  .logs { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; padding: 3px; } .lg { background: var(--panel); padding: 10px 8px; min-width: 0; min-height: 124px; }
+  .lg h3 { font-size: 12px; color: var(--muted); text-align: center; margin-bottom: 8px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .lg .ls { max-height: clamp(84px, calc(100dvh - 560px), 240px); overflow-y: auto; display: flex; flex-direction: column; gap: 6px; }
+  .lr { display: flex; align-items: center; justify-content: space-between; gap: 4px; background: var(--panel2); padding: 6px 7px; } .lr .g { font-size: 18px; font-weight: 700; letter-spacing: 3px; font-variant-numeric: tabular-nums; line-height: 1; } .lr .r { display: flex; gap: 4px; }
+  .lr i { font-style: normal; font-size: 12px; font-weight: 700; padding: 3px 5px; line-height: 1.2; color: #1a1426; } .lr .s { background: var(--yellow); } .lr .b { background: var(--mint); } .lr .o { background: #5a4a7a; color: #fff; } .lr .h { background: var(--pink); color: #fff; }
+  .big2 { font-size: 34px; font-weight: 700; letter-spacing: 4px; margin-right: -4px; color: var(--yellow); line-height: 1; }
+  .mynum { color: var(--yellow); font-weight: 700; letter-spacing: 2px; font-size: 14px; }
+  .legend { display: flex; flex-direction: column; gap: 7px; font-size: 13px; color: var(--muted); text-align: left; } .legend .lr { background: none; padding: 0; justify-content: flex-start; gap: 8px; } .legend i { min-width: 40px; text-align: center; }
+</style>
+</head>
+<body>
+<script src="common.js"></script>
+<script src="badges.js"></script>
+<script src="party.js"></script>
+<script src="duel.js"></script>
+<script>
+(() => {
+  if (!NG.requireLogin()) return;
+  NG.addT({
+    ko: { bbSet: '내 비밀 숫자를 정하세요', bbSetSub: '서로 다른 숫자 3개. 상대가 이 숫자를 맞혀야 해요.', bbOk: '이 숫자로 정하기', bbRnd: '무작위', bbDel: '지우기', bbGo: '던지기', bbWait: '상대가 숫자를 정하는 중이에요', bbReady: '정했어요', bbNot: '고르는 중', bbPick: '숫자 3개를 고르세요', bbDup: '이미 물어본 숫자예요',
+      bbS: '숫자와 자리 모두 맞음', bbB: '숫자만 맞음', bbO: '맞는 숫자가 없음', bbOut: '아웃', bbHit: '정답', bbTry: (n) => `${n}번 시도`, bbMine: '내 숫자', bbMy: '숫자', bbLog: (n) => `${n}의 추리`, bbLast: '상대가 맞혔어요! 마지막 기회예요', bbWin: (n, k) => `${k}번 만에 ${n}을 맞혔어요`, bbTie: '같은 횟수 만에 둘 다 맞혔어요', bbNum: (n) => `${n}의 숫자` },
+    ja: { bbSet: '秘密の数字を決めよう', bbSetSub: '違う数字を3つ。相手がこの数字を当てます。', bbOk: 'この数字にする', bbRnd: 'ランダム', bbDel: '消す', bbGo: '投げる', bbWait: '相手が数字を決めています', bbReady: '決定済み', bbNot: '選択中', bbPick: '数字を3つ選んでください', bbDup: 'もう聞いた数字です',
+      bbS: '数字も位置も正解', bbB: '数字だけ正解', bbO: '合っている数字なし', bbOut: 'アウト', bbHit: '正解', bbTry: (n) => `${n}回挑戦`, bbMine: '自分の数字', bbMy: '数字', bbLog: (n) => `${n}の推理`, bbLast: '相手が当てました！最後のチャンスです', bbWin: (n, k) => `${k}回で${n}を当てました`, bbTie: '同じ回数で2人とも当てました', bbNum: (n) => `${n}の数字` },
+  });
+  const t = NG.t, esc = NG.esc, arr = NG.arr, GAME = 'baseball', L = 3, SET = 60000;
+  const ok = (v) => /^[0-9]{3}$/.test(v) && new Set(v).size === L;
+  const rnd = () => { const d = [...'0123456789']; let r = ''; while (r.length < L) r += d.splice(Math.floor(Math.random() * d.length), 1)[0]; return r; };
+  const judge = (sec, g) => { let s = 0, b = 0; for (let i = 0; i < L; i++) if (g[i] === sec[i]) s++; else if (sec.includes(g[i])) b++; return { s, b }; };
+  NG.baseball = { judge, ok };
+  const nums = (s) => (P.sub.num || {})[s.gid] || {}, logOf = (s, id) => arr(s.log).filter(x => x.u === id);
+  let typed = '', typedKey = '';
+  const chips = (x) => x.s === L ? `<i class="h">${t('bbHit')}</i>` : x.s + x.b === 0 ? `<i class="o">${t('bbOut')}</i>` : (x.s ? `<i class="s">${x.s}S</i>` : '') + (x.b ? `<i class="b">${x.b}B</i>` : '');
+  const row = (x) => `<div class="lr"><span class="g">${x.g}</span><span class="r">${chips(x)}</span></div>`;
+  const logs = (view, s, full) => {
+    const a = P.left2(), d = NG.el('div', 'logs');
+    for (const id of [a, P.foe(a)]) d.insertAdjacentHTML('beforeend', `<div class="lg pxb"><h3>${esc(t('bbLog', P.name(id)))}</h3><div class="ls"${full ? ' style="max-height:none"' : ''}>${logOf(s, id).reverse().map(row).join('')}</div></div>`);
+    view.appendChild(d);
+  };
+  const slots = (v, now) => `<div class="slots">${[0, 1, 2].map(i => `<div class="slot pxb${now && i === v.length ? ' now' : ''}">${v[i] || ''}</div>`).join('')}</div>`;
+  let submit = () => {};
+  const tap = (k) => { if (k === 'del') typed = typed.slice(0, -1); else if (typed.length < L && !typed.includes(k)) typed += k; else return; P.render(); };
+  const keys = () => { const d = NG.el('div', 'keys'); for (const k of '1234567890') { const b = NG.el('button', '', k); b.type = 'button'; b.disabled = typed.includes(k) || typed.length >= L; b.addEventListener('click', () => tap(k)); d.appendChild(b); } return d; };
+  addEventListener('keydown', (e) => { if (e.repeat || !document.querySelector('.keys')) return; if (/^[0-9]$/.test(e.key)) tap(e.key); else if (e.key === 'Backspace') tap('del'); else if (e.key === 'Enter') { e.preventDefault(); submit(); } });
+  const setKey = (k) => { if (typedKey !== k) { typedKey = k; typed = ''; } };
+
+  const P = NG.duel({
+    game: GAME, turnSec: 45, paths: ['num'],
+    fresh: () => ({ log: [] }),
+    start: (b) => ({ ...b, phase: 'set', endAt: NG.now() + SET, dur: SET }),
+    host(s) {
+      if (s.phase !== 'set') return; const n = nums(s), ids = P.cands(s);
+      if (ids.every(id => ok(n[id]))) return P.push(P.go(s, {}));
+      if (P.over(s, 1200)) for (const id of ids) if (!ok(n[id])) P.room.ref.child(`num/${s.gid}/${id}`).set(rnd());   // 시간 안에 못 정하면 무작위 숫자
+    },
+    move(s, g) {
+      const foe = P.foe(s.turn, s), sec = nums(s)[foe]; if (!ok(g) || !ok(sec)) return false;
+      const x = { u: s.turn, g, ...judge(sec, g) }, log = [...arr(s.log), x], hit = (id) => log.some(y => y.u === id && y.s === L), tries = (id) => log.filter(y => y.u === id).length;
+      // 먼저 한 사람이 맞히면 나중 사람에게도 같은 횟수만큼 기회를 준다
+      const A = s.first, B = P.foe(A, s);
+      if (s.turn === B && (hit(A) || hit(B))) return P.finish(s, hit(A) && hit(B) ? null : hit(A) ? A : B, 'hit', { log });
+      if (s.turn === A && hit(A) && tries(B) >= tries(A)) return P.finish(s, A, 'hit', { log });
+      P.next(s, { log });
+    },
+    side: (s, id) => s.phase === 'set' ? t(ok(nums(s)[id]) ? 'bbReady' : 'bbNot') : id === P.me && nums(s)[id] ? `${t('bbMy')} <span class="mynum">${nums(s)[id]}</span>` : t('bbTry', logOf(s, id).length),
+    why: (s) => s.win ? t('bbWin', nums(s)[P.foe(s.win, s)] || '', logOf(s, s.win).length) : t('bbTie'),
+    after(view, s) {
+      const a = P.left2(); view.insertAdjacentHTML('beforeend', `<div class="grid">${[a, P.foe(a)].map(id => `<div class="card qcard"><div class="lbl" style="overflow-wrap:anywhere">${esc(t('bbNum', P.name(id)))}</div><div class="big2">${esc(nums(s)[id] || '???')}</div></div>`).join('')}</div>`); logs(view, s, true);
+    },
+    key: (s) => [typed, JSON.stringify(nums(s)), arr(s.log).length].join(),
+    draw: {
+      set(view, acts, s) {
+        setKey('set' + s.gid); P.vs(view, s); const mine = nums(s)[P.me], done = !P.isIn() || ok(mine);
+        view.insertAdjacentHTML('beforeend', `<div class="card qcard big"><div class="q">${done && !P.isIn() ? t('ptWatch') : t(done ? 'bbMine' : 'bbSet')}</div>${P.isIn() ? slots(done ? mine : typed, !done) : NG.icon('baseball', 112)}<div class="sub">${t('bbSetSub')}</div></div>`);
+        if (done) { view.insertAdjacentHTML('beforeend', `<div class="card legend"><div class="lr"><i class="s">1S</i>${t('bbS')}</div><div class="lr"><i class="b">1B</i>${t('bbB')}</div><div class="lr"><i class="o">${t('bbOut')}</i>${t('bbO')}</div></div>`); return P.msg(acts, t('bbWait')); }
+        view.appendChild(keys());
+        submit = () => { if (P.state.phase === 'set' && ok(typed)) P.room.ref.child(`num/${s.gid}/${P.me}`).set(typed).catch(() => {}); };
+        acts.appendChild(P.btn('btn-ghost', typed ? t('bbDel') : t('bbRnd'), () => { if (typed) tap('del'); else { typed = rnd(); P.render(); } }));
+        const b = P.btn('btn-main', t('bbOk'), () => submit()); b.style.flex = '2'; b.disabled = !ok(typed); acts.appendChild(b);
+      },
+      run(view, acts, s) {
+        setKey('g' + s.gid + '_' + s.n); P.vs(view, s); logs(view, s); const can = P.myTurn(s);
+        if (!P.isIn()) return P.turnMsg(acts, s);
+        if (s.turn === P.me && arr(s.log).some(x => x.u !== P.me && x.s === L)) view.appendChild(NG.el('div', 'note', t('bbLast')));
+        view.insertAdjacentHTML('beforeend', slots(P.pend(s) || (can ? typed : ''), can));
+        submit = () => { if (!P.myTurn(P.state) || !ok(typed)) return; if (logOf(P.state, P.me).some(x => x.g === typed)) return NG.toast(t('bbDup'), 1600); P.send(typed); };
+        if (!can) return P.turnMsg(acts, s);
+        view.appendChild(keys());
+        const d = P.btn('btn-ghost', t('bbDel'), () => tap('del')); d.disabled = !typed; acts.appendChild(d);
+        const b = P.btn('btn-main', t('bbGo'), () => submit()); b.style.flex = '2'; b.disabled = !ok(typed); acts.appendChild(b);
+      },
+    },
+    ended(s) {
+      if (!NG.Badge) return; const my = logOf(s, P.me), hit = my.some(x => x.s === L), w = s.win === P.me;
+      NG.Badge.run({ k_plays: 1, k_wins: w, k_quick: hit && my.length <= 5, k_luck: hit && my.length <= 3, k_out: my.filter(x => x.s + x.b === 0).length });
+    },
+  });
+})();
+</script>
+</body>
+</html>

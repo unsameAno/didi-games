@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#120f1d">
+<title>DIDI Games</title>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="common.css">
+<style>
+  /* 사과게임 대결 — 같은 판을 90초 동안 동시에 풀기 */
+  .wrap { gap: 16px; padding-top: 14px; padding-bottom: 20px; }
+  .apl { position: relative; width: min(100%, 480px, calc((100dvh - 228px) / 1.4)); min-width: 270px; aspect-ratio: 10 / 14; margin: 0 auto; background: #2b1a2e; --bc: var(--ink); --dc: var(--ink); --dp: 8px; touch-action: none; user-select: none; -webkit-user-select: none; }
+  .apl canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .apl .cd { position: absolute; inset: 0; display: flex; flex-direction: column; gap: 14px; align-items: center; justify-content: center; background: rgba(18,15,29,.72); color: #fff; font-weight: 700; font-size: 15px; text-align: center; padding: 16px; line-height: 1.6; word-break: keep-all; } .apl .cd b { font-size: 96px; line-height: 1; text-shadow: 6px 6px 0 var(--pink); }
+  .vs .sb b { font-size: 20px; color: var(--yellow); line-height: 1; font-variant-numeric: tabular-nums; }
+  .tug { position: relative; height: 12px; background: #4d8dff; box-shadow: 0 0 0 3px var(--ink); margin: 0 3px; } .tug i { position: absolute; inset: 0 auto 0 0; background: var(--mint); border-right: 3px solid var(--ink); width: 50%; }
+</style>
+</head>
+<body>
+<script src="common.js"></script>
+<script src="badges.js"></script>
+<script src="party.js"></script>
+<script src="duel.js"></script>
+<script>
+(() => {
+  if (!NG.requireLogin()) return;
+  NG.addT({
+    ko: { adHow: '합이 10이 되게 사각형을 그려요', adStuck: '더 지울 사과가 없어요. 상대를 기다리는 중…', adFull: '전부 지웠어요! 상대를 기다리는 중…', adEnd: '시간 끝!', adWhy: (a, b) => `사과 ${a}개 대 ${b}개`, adTie: (n) => `똑같이 ${n}개를 지웠어요` },
+    ja: { adHow: '合計が10になるように四角を描こう', adStuck: 'もう消せるりんごがありません。相手を待っています…', adFull: '全部消しました！相手を待っています…', adEnd: '時間切れ！', adWhy: (a, b) => `りんご ${a}個 対 ${b}個`, adTie: (n) => `同じ${n}個を消しました` },
+  });
+  const t = NG.t, GAME = 'appleduel', R = 14, C = 10, SEC = 90000, $ = (id) => document.getElementById(id), rnd = (n) => Math.floor(Math.random() * n);
+  // 판 만들기: 사과게임 캐주얼과 같은 방식 (조각마다 합 10 → 전부 지우는 순서가 반드시 있음)
+  function gen() {
+    const g = Array(R * C).fill(0), STOP = { 2: 1, 3: .6, 4: .45, 5: .08, 6: .04 };
+    const fill = (r0, c0, h, w) => { const n = h * w, cuts = new Set(); while (cuts.size < n - 1) cuts.add(1 + rnd(9)); const cs = [0, ...[...cuts].sort((x, y) => x - y), 10], v = []; for (let i = 0; i < n; i++) v.push(cs[i + 1] - cs[i]); for (let i = n - 1; i > 0; i--) { const j = rnd(i + 1); [v[i], v[j]] = [v[j], v[i]]; } v.forEach((x, i) => { g[(r0 + Math.floor(i / w)) * C + c0 + i % w] = x; }); };
+    const split = (r0, c0, h, w) => { const cand = []; for (let x = 1; x < w; x++) if (x * h >= 2 && (w - x) * h >= 2) cand.push([1, x]); for (let y = 1; y < h; y++) if (y * w >= 2 && (h - y) * w >= 2) cand.push([0, y]); if (!cand.length || Math.random() < (STOP[h * w] || 0)) return fill(r0, c0, h, w); const [k, q] = cand[rnd(cand.length)]; if (k) { split(r0, c0, h, q); split(r0, c0 + q, h, w - q); } else { split(r0, c0, q, w); split(r0 + q, c0, h - q, w); } };
+    split(0, 0, R, C); return g.join('');
+  }
+  const hasMove = (g) => { for (let r0 = 0; r0 < R; r0++) for (let c0 = 0; c0 < C; c0++) { const col = Array(C).fill(0); for (let r1 = r0; r1 < R; r1++) { let s = 0; for (let c = c0; c < C; c++) { col[c] += g[r1 * C + c]; s += col[c]; if (s === 10) return true; if (s > 10) break; } } } return false; };
+  const rec = (s, id) => ((P.sub.sc || {})[s.gid] || {})[id] || { n: 0 };
+  // 내 기록은 서버를 기다리지 않고 바로 보여준다
+  const score = (s, id) => id === P.me && gid === s.gid && s.phase === 'run' ? cleared() : rec(s, id).n || 0;
+
+  const box = NG.el('div', 'apl pxb'); box.innerHTML = '<canvas></canvas><div class="cd hidden"></div>';
+  const cv = box.firstChild, cd = box.lastChild, ctx = cv.getContext('2d');
+  const appleImg = new Image(); appleImg.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(NG.icon('apple', 64).match(/<svg[\s\S]*<\/svg>/)[0].replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" '));
+  let gid = 0, g = [], sel = null, pid = null, stuck = false, over = false, bad = null;
+  const cleared = () => g.filter(x => !x).length, busy = (s) => s.phase === 'run' && P.isIn() && NG.now() >= s.startAt && P.left() > 0 && !stuck;
+  function load(s) { gid = s.gid; g = [...s.b].map(Number); sel = null; pid = null; over = false; stuck = false; }
+  // 새로고침하고 돌아왔을 때: 서버에 저장된 내 판이 더 많이 지워져 있으면 이어서 한다
+  function restore(s) { const m = rec(s, P.me); if (!P.isIn() || !m.m || (m.n || 0) <= cleared()) return; [...m.m].forEach((x, i) => { if (x === '0') g[i] = 0; }); stuck = !hasMove(g); paint(); }
+  function paint() {
+    const w = box.clientWidth, h = box.clientHeight; if (!w) return; const d = Math.min(devicePixelRatio || 1, 3), W = Math.round(w * d), H = Math.round(h * d);
+    if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; } ctx.setTransform(d, 0, 0, d, 0, 0); ctx.imageSmoothingEnabled = false;
+    const k = w / C, s = P.state, open = NG.now() >= s.startAt, p = k * .03;
+    for (let i = 0; i < R * C; i++) { ctx.fillStyle = (i % C + Math.floor(i / C)) % 2 ? '#35213a' : '#2f1d33'; ctx.fillRect(i % C * k, Math.floor(i / C) * k, k + .5, k + .5); }
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round'; ctx.font = `700 ${Math.round(k * .48)}px "Galmuri11","Noto Sans KR",sans-serif`;
+    for (let i = 0; i < R * C; i++) if (g[i]) { const x = i % C * k, y = Math.floor(i / C) * k; ctx.drawImage(appleImg, x + p, y + p, k - p * 2, k - p * 2); if (open) { ctx.lineWidth = Math.max(2, k * .12); ctx.strokeStyle = '#2a1f3d'; ctx.strokeText(g[i], x + k / 2, y + k * .56); ctx.fillStyle = '#fff'; ctx.fillText(g[i], x + k / 2, y + k * .56); } }
+    const q = sel || (bad && performance.now() < bad.t ? bad : null); if (!q) return;
+    const a = rect(q), sum = total(a), col = !sel || sum > 10 ? '255,77,141' : sum === 10 ? '46,230,166' : '255,210,63', x = a.c0 * k, y = a.r0 * k, ww = (a.c1 - a.c0 + 1) * k, hh = (a.r1 - a.r0 + 1) * k;
+    ctx.fillStyle = `rgba(${col},.28)`; ctx.fillRect(x, y, ww, hh); ctx.lineWidth = 3; ctx.strokeStyle = `rgb(${col})`; ctx.strokeRect(x + 1.5, y + 1.5, ww - 3, hh - 3); if (!sel) return;
+    const bw = Math.max(34, k * 1.1), bh = Math.max(20, k * .62), bx = Math.max(0, Math.min(w - bw, x + ww - bw)), by = y - bh - 3 >= 0 ? y - bh - 3 : Math.min(h - bh, y + hh + 3); ctx.fillStyle = `rgb(${col})`; ctx.fillRect(bx, by, bw, bh); ctx.fillStyle = '#2a1f3d'; ctx.font = `700 ${Math.round(bh * .7)}px "Galmuri11","Noto Sans KR",sans-serif`; ctx.fillText(sum, bx + bw / 2, by + bh / 2 + 1);
+  }
+  const rect = (q) => ({ r0: Math.min(q.r0, q.r1), r1: Math.max(q.r0, q.r1), c0: Math.min(q.c0, q.c1), c1: Math.max(q.c0, q.c1) });
+  const each = (a, f) => { for (let r = a.r0; r <= a.r1; r++) for (let c = a.c0; c <= a.c1; c++) f(r * C + c); }, total = (a) => { let n = 0; each(a, i => { n += g[i]; }); return n; };
+  const at = (e) => { const b = box.getBoundingClientRect(); return { r: Math.max(0, Math.min(R - 1, Math.floor((e.clientY - b.top) / b.height * R))), c: Math.max(0, Math.min(C - 1, Math.floor((e.clientX - b.left) / b.width * C))) }; };
+  const save = () => P.room.ref.child(`sc/${gid}/${P.me}`).set({ n: cleared(), m: g.map(x => x ? 1 : 0).join(''), done: stuck }).catch(() => {});
+  box.addEventListener('pointerdown', (e) => { if (e.button || pid !== null || !busy(P.state)) return; e.preventDefault(); const p = at(e); pid = e.pointerId; try { box.setPointerCapture(pid); } catch {} sel = { r0: p.r, c0: p.c, r1: p.r, c1: p.c }; paint(); });
+  box.addEventListener('pointermove', (e) => { if (e.pointerId !== pid || !sel) return; const p = at(e); if (p.r !== sel.r1 || p.c !== sel.c1) { sel.r1 = p.r; sel.c1 = p.c; paint(); } });
+  const up = (e) => {
+    if (e.pointerId !== pid) return; pid = null; const q = sel; sel = null; if (!q || e.type === 'pointercancel' || !busy(P.state)) return paint();
+    const a = rect(q); if (total(a) === 10) { each(a, i => { g[i] = 0; }); stuck = !hasMove(g); save(); if (navigator.vibrate) navigator.vibrate(12); side(P.state); } else if (total(a)) { bad = { ...q, t: performance.now() + 220 }; setTimeout(paint, 240); }
+    paint();
+  };
+  box.addEventListener('pointerup', up); box.addEventListener('pointercancel', up); box.addEventListener('contextmenu', (e) => e.preventDefault());
+  addEventListener('resize', () => paint()); appleImg.onload = () => paint();
+  if (document.fonts) document.fonts.ready.then(() => paint());
+  function side(s) {
+    const a = P.left2(), b = P.foe(a), x = score(s, a), y = score(s, b); if (!$('sc_a')) return; $('sc_a').textContent = x; $('sc_b').textContent = y;
+    $('tug').style.width = Math.max(8, Math.min(92, 50 + (x - y) * 1.2)) + '%';
+  }
+
+  const P = NG.duel({
+    game: GAME, live: true, paths: ['sc'],
+    fresh: () => ({ b: '', startAt: 0 }),
+    start: (b) => { const startAt = NG.now() + 3500; return { ...b, phase: 'run', b: gen(), startAt, endAt: startAt + SEC, dur: SEC }; },
+    host(s) {
+      if (s.phase !== 'run') return; const ids = P.cands(s);
+      if (!P.over(s, 1200) && !(NG.now() > s.startAt && ids.every(id => rec(s, id).done))) return;
+      const [a, b] = ids, x = rec(s, a).n || 0, y = rec(s, b).n || 0; P.finish(s, x === y ? null : x > y ? a : b, 'score', { res: { [a]: x, [b]: y } });
+    },
+    side: (s, id) => `${NG.icon('apple', 16)}<b id="sc_${id === P.left2() ? 'a' : 'b'}">0</b>`,
+    why: (s) => { const L = s.win || P.cands(s)[0], x = (s.res || {})[L] || 0, y = (s.res || {})[P.foe(L, s)] || 0; return s.win ? t('adWhy', x, y) : t('adTie', x); },
+    still: (s) => s.phase === 'run',
+    tick(s) {
+      if (s.phase !== 'run' || !box.isConnected) return; restore(s); const c = $('vsClock'), w = s.startAt - NG.now(), left = P.left(); side(s);
+      c.textContent = w > 0 ? 'VS' : Math.ceil(left / 1000);
+      const html = w > 0 ? `<b>${Math.min(3, Math.ceil(w / 1000))}</b><span>${t('adHow')}</span>` : left <= 0 ? `<span style="font-size:26px">${t('adEnd')}</span>` : stuck && P.isIn() ? `<span>${t(cleared() === R * C ? 'adFull' : 'adStuck')}</span>` : !P.isIn() ? `<span>${t('ptWatch')}</span>` : '';
+      if (cd.dataset.h !== html) { cd.dataset.h = html; cd.innerHTML = html; cd.classList.toggle('hidden', !html); paint(); }
+      if (left <= 0 && !over) { over = true; sel = null; pid = null; paint(); }
+    },
+    draw: { run(view, acts, s) { if (gid !== s.gid) load(s); P.vs(view, s); view.querySelector('.vs').insertAdjacentHTML('beforeend', '<div class="tug"><i id="tug"></i></div>'); view.appendChild(box); requestAnimationFrame(paint); } },
+    ended(s) {
+      if (!NG.Badge) return; const r = s.res || {}, my = r[P.me] || 0, d = my - (r[P.foe(P.me, s)] || 0), w = s.win === P.me, f = s.why === 'score';
+      NG.Badge.run({ v_plays: 1, v_wins: w, v_close: f && w && d <= 3, v_big: f && w && d >= 30, v_tie: f && d === 0 && my > 0 });
+    },
+  });
+  NG.appleDuel = { gen, hasMove, grid: () => g };
+})();
+</script>
+</body>
+</html>

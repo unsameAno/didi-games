@@ -54,6 +54,9 @@
      key(st)          화면을 다시 그려야 하는지 정하는 값
      still(st)        true면 사람이 드나들어도 다시 그리지 않음 (글 입력 중 보호)
      tick(st)         0.1초마다 부분 갱신
+     quit(st, live)   사람이 min보다 적게 남았을 때. true를 돌려주면 직접 처리한 것(기권승 등), 없으면 무효로 끝남
+     seats(ids)       시작할 때 참가할 사람을 직접 고름 (없으면 먼저 들어온 순서대로 max명)
+     fast             true면 기록이 도착하는 즉시 host를 부른다 (번갈아 두는 게임)
      ended(st)        판이 정상으로 끝났을 때 한 번 (뱃지 기록) */
   NG.party = (o) => {
     const $ = (id) => document.getElementById(id), t = NG.t, esc = NG.esc, info = NG.game(o.game);
@@ -94,7 +97,7 @@
 
     const clean = () => (o.paths || []).forEach(p => room.ref.child(p).remove().catch(() => {}));
     function start() {
-      const ids = room.active().map(p => p.id); if (!room.isHost || ids.length < o.min) return;
+      const ids = o.seats ? o.seats(room.playerList().map(p => p.id)) : room.active().map(p => p.id); if (!room.isHost || ids.length < o.min) return;
       clean();
       const s = P.state, base = { ...fresh(), gid: Math.floor(NG.now()) % 1000000000, cands: ids, ppl: P.who(ids), lang: s.lang || NG.ui, langSet: true };
       P.push(o.start(base));
@@ -140,18 +143,19 @@
       render();
     });
     room.on('players', () => render());
-    setInterval(() => {
+    const judge = () => {
       const s = room.state;
       if (room.isHost && s && busy(s.phase)) {
-        const live = P.live(s);
-        if (live.length < o.min) P.push({ ...s, phase: 'end', aborted: true }); else o.host({ ...fresh(), ...s });
+        const live = P.live(s), st = { ...fresh(), ...s };
+        if (live.length < o.min) { if (!o.quit || !o.quit(st, live)) P.push({ ...s, phase: 'end', aborted: true }); } else o.host(st);
       }
-    }, 250);
+    };
+    setInterval(judge, 250);
     setInterval(tick, 100);
     room.join(fresh()).then(r => {
       if (r.error) { location.href = 'index.html?err=' + encodeURIComponent(r.error); return; }
       if (info.rank) NG.touchProfile(o.game);
-      for (const p of (o.paths || []).concat(o.watch || [])) room.listen(room.ref.child(p), 'value', (s) => { P.sub[p] = s.val() || {}; render(); });
+      for (const p of (o.paths || []).concat(o.watch || [])) room.listen(room.ref.child(p), 'value', (s) => { P.sub[p] = s.val() || {}; render(); if (o.fast) judge(); });
       render(true);
     });
     Promise.resolve().then(() => render(true));             // 게임 쪽에서 P를 받은 다음에 첫 화면을 그린다

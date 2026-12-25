@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#120f1d">
+<title>DIDI Games</title>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="common.css">
+<style>
+  /* 오목 — 15×15, 5개 이상 이으면 승리, 3-3 금지 */
+  .bd15 { width: min(100%, 480px, calc(100dvh - 270px)); min-width: 300px; margin: 0 auto; aspect-ratio: 1; touch-action: manipulation; cursor: pointer; user-select: none; -webkit-user-select: none; --bc: var(--ink); --dc: var(--ink); --dp: 8px; }
+  .bd15 svg { width: 100%; height: 100%; display: block; } .bd15.off { cursor: default; }
+  .wrap { gap: 16px; padding-top: 16px; } .stn { width: 16px; height: 16px; flex-shrink: 0; }
+</style>
+</head>
+<body>
+<script src="common.js"></script>
+<script src="badges.js"></script>
+<script src="party.js"></script>
+<script src="duel.js"></script>
+<script>
+(() => {
+  if (!NG.requireLogin()) return;
+  NG.addT({
+    ko: { omPut: '여기에 두기', omPick: '둘 자리를 누르세요', om33: '3-3은 둘 수 없어요', omB: '흑', omW: '백', omFive: (n) => `${n}수 만에 다섯 개를 이었어요`, omFull: '판이 가득 찼어요' },
+    ja: { omPut: 'ここに置く', omPick: '置く場所をタップ', om33: '三々は禁じ手です', omB: '黒', omW: '白', omFive: (n) => `${n}手で5つ並べました`, omFull: '盤がいっぱいになりました' },
+  });
+  const t = NG.t, GAME = 'omok', N = 15, DIR = [[1, 0], [0, 1], [1, 1], [1, -1]];
+  const at = (b, x, y) => x < 0 || y < 0 || x >= N || y >= N ? '#' : b[y * N + x], put = (b, c, ch) => b.slice(0, c) + ch + b.slice(c + 1);
+  // c를 지나는 같은 색 줄. ends는 줄 양쪽 바로 옆 칸의 값
+  const run = (b, c, [dx, dy]) => {
+    const ch = b[c], x = c % N, y = Math.floor(c / N), cells = [c]; let i = 1, j = 1;
+    while (at(b, x + dx * i, y + dy * i) === ch) cells.push(c + (dy * N + dx) * i++); while (at(b, x - dx * j, y - dy * j) === ch) cells.unshift(c - (dy * N + dx) * j++);
+    return { cells, ends: [at(b, x + dx * i, y + dy * i), at(b, x - dx * j, y - dy * j)] };
+  };
+  const five = (b, c) => { for (const d of DIR) { const r = run(b, c, d).cells; if (r.length >= 5) return r; } return null; };
+  // 열린 3: 한 수를 더 두면 양쪽이 모두 빈 4가 되는 줄 (띈 3 포함). 이미 4인 줄은 세지 않는다
+  const openThree = (b, c, d) => {
+    const x = c % N, y = Math.floor(c / N); let three = false;
+    for (let k = -4; k <= 4; k++) {
+      if (!k || at(b, x + d[0] * k, y + d[1] * k) !== '.') continue;
+      const e = c + (d[1] * N + d[0]) * k, r = run(put(b, e, b[c]), e, d); if (!r.cells.includes(c)) continue;
+      if (r.cells.length >= 5) return false;
+      if (r.cells.length === 4 && r.ends[0] === '.' && r.ends[1] === '.') three = true;
+    }
+    return three;
+  };
+  const is33 = (b, c, ch) => { const n = put(b, c, ch); return !five(n, c) && DIR.filter(d => openThree(n, c, d)).length >= 2; };
+  NG.omok = { five, is33, put };
+
+  const disc = (x, y) => (x - 7) ** 2 + (y - 7) ** 2 < 49.5 && x < 15 && y < 15;
+  const STONE = {
+    b: NG.pxShape(15, 15, disc, (x, y) => (x === 4 && y >= 4 && y <= 6) || (y === 4 && x >= 4 && x <= 6) ? '#8d86ad' : x + y > 18 ? '#2b2740' : '#3d3858', '#0d0a16'),
+    w: NG.pxShape(15, 15, disc, (x, y) => x + y > 18 ? '#cfc6dc' : '#fffaf0', '#2a1f3d'),
+  };
+  const stoneIc = (k) => `<svg class="stn" viewBox="0 0 15 15" shape-rendering="crispEdges" aria-hidden="true">${STONE[k]}</svg>`;
+  const BG = (() => {
+    let r = '<rect x="-4" y="-4" width="247" height="247" fill="#e2ab62"/>'; for (let i = 0; i < 5; i++) r += `<rect x="-4" y="${i * 48 + 24}" width="247" height="24" fill="#dca359"/>`;
+    for (let i = 0; i < N; i++) r += `<rect x="7" y="${i * 16 + 7}" width="225" height="1" fill="#8a5528"/><rect x="${i * 16 + 7}" y="7" width="1" height="225" fill="#8a5528"/>`;
+    for (const y of [3, 7, 11]) for (const x of [3, 7, 11]) r += `<rect x="${x * 16 + 6}" y="${y * 16 + 6}" width="3" height="3" fill="#8a5528"/>`; return r;
+  })();
+  const board = (b, last, line, sel, ch) => {
+    let r = BG; const xy = (c) => [c % N * 16, Math.floor(c / N) * 16];
+    for (let c = 0; c < N * N; c++) if (b[c] !== '.') { const [x, y] = xy(c); r += `<g transform="translate(${x} ${y})">${STONE[b[c]]}${line && line.includes(c) ? '<path d="M7 4h1v1h1v1h1v1h1v1h-1v1h-1v1h-1v1h-1v-1h-1v-1h-1v-1h-1v-1h1v-1h1v-1h1z" fill="#ff4d8d"/>' : c === last ? '<rect x="6" y="6" width="3" height="3" fill="#ff4d8d"/>' : ''}</g>`; }
+    if (sel >= 0 && b[sel] === '.') { const [x, y] = xy(sel); r += `<g transform="translate(${x} ${y})"><g opacity=".6">${STONE[ch]}</g><path d="M-1 -1h5v2h-3v3h-2zM16 -1h-5v2h3v3h2zM-1 16h5v-2h-3v-3h-2zM16 16h-5v-2h3v-3h2z" fill="#d81f63"/></g>`; }
+    return `<svg viewBox="-4 -4 247 247" shape-rendering="crispEdges" aria-hidden="true">${r}</svg>`;
+  };
+  const col = (s, id) => id === s.first ? 'b' : 'w';
+  let sel = -1, selN = '';
+
+  const P = NG.duel({
+    game: GAME, turnSec: 30,
+    fresh: () => ({ b: '.'.repeat(N * N), last: -1, line: null, cnt: 0 }),
+    start: (b) => P.go(b),
+    host() {},
+    move(s, c) {
+      const ch = col(s, s.turn); if (!(c >= 0 && c < N * N) || s.b[c] !== '.' || is33(s.b, c, ch)) return false;
+      const b = put(s.b, c, ch), line = five(b, c), patch = { b, last: c, cnt: s.cnt + 1 };
+      if (line) P.finish(s, s.turn, 'five', { ...patch, line }); else if (!b.includes('.')) P.finish(s, null, 'full', patch); else P.next(s, patch);
+    },
+    side: (s, id) => `${stoneIc(col(s, id))}<span>${t(col(s, id) === 'b' ? 'omB' : 'omW')}</span>`,
+    why: (s) => s.why === 'five' ? t('omFive', s.cnt) : t('omFull'),
+    after: (view, s) => { const d = NG.el('div', 'bd15 off pxb'); d.innerHTML = board(s.b, s.last, s.line && NG.arr(s.line)); view.appendChild(d); },
+    key: () => sel,
+    draw: {
+      run(view, acts, s) {
+        if (selN !== s.gid + '_' + s.n) { selN = s.gid + '_' + s.n; sel = -1; }
+        const ch = col(s, P.me), mine = P.pend(s), can = P.myTurn(s);
+        P.vs(view, s);
+        const d = NG.el('div', 'bd15 pxb' + (can ? '' : ' off')); d.id = 'bd15'; d.innerHTML = board(mine != null ? put(s.b, mine, ch) : s.b, mine != null ? mine : s.last, null, can ? sel : -1, ch); view.appendChild(d);
+        const go = (c) => { const n = P.state; if (!P.myTurn(n) || n.b[c] !== '.') return; if (is33(n.b, c, ch)) return NG.toast(t('om33'), 1800); P.send(c); };
+        d.addEventListener('click', (e) => {
+          const n = P.state; if (!P.myTurn(n)) return;
+          const r = d.getBoundingClientRect(), x = Math.floor(((e.clientX - r.left) / r.width * 247 - 4) / 16), y = Math.floor(((e.clientY - r.top) / r.height * 247 - 4) / 16), c = y * N + x;
+          if (x < 0 || y < 0 || x >= N || y >= N || n.b[c] !== '.') return;
+          if (e.pointerType === 'mouse' || c === sel) return go(c);       // PC는 바로 놓고, 폰은 한 번 더 눌러 확인 (칸이 작아 잘못 누르기 쉬움)
+          sel = c; P.render();
+        });
+        if (can && sel >= 0) acts.appendChild(P.btn('btn-main', t('omPut'), () => go(sel))); else P.turnMsg(acts, s, t('omPick'));
+      },
+    },
+    ended(s) {
+      if (!NG.Badge) return; const w = s.win === P.me, f = w && s.why === 'five';
+      NG.Badge.run({ o_plays: 1, o_wins: w, o_fast: f && s.b.split(col(s, P.me)).length - 1 <= 10, o_white: f && s.first !== P.me, o_long: s.cnt >= 80 });
+    },
+  });
+})();
+</script>
+</body>
+</html>

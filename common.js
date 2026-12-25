@@ -24,7 +24,7 @@
   NG.now = () => Date.now() + NG.serverOffset;
 
   // ═══════════════════ 게임 목록 ═══════════════════
-  // type: 'multi' (방 만들고 친구와) | 'solo' (혼자 바로 시작)
+  // type: 'multi' (방 만들고 친구와) | 'duel' (2인 전용, 방 만들기) | 'solo' (혼자 바로 시작)
   // anyLang: 언어가 달라도 같은 방에서 플레이 가능(방 언어 고정 안 함) · rank 없으면 랭킹 탭에 안 나옴
   // icon/bg: 썸네일 그림과 칸 배경색 · anchor: 'bottom'이면 그림을 칸 바닥에 붙임
   // info: 로비 소개 팝업용 { time, rules[3], tip? }
@@ -69,6 +69,26 @@
       info: { time: { ko: '약 1~2분', ja: '約1〜2分' }, tip: { ko: '언어가 달라도 함께 할 수 있어요', ja: '言語が違っても一緒に遊べます' }, rules: {
         ko: ['시계는 처음 3초만 숫자가 보여요.', '마음속으로 세다가 목표 시간에 시계를 눌러 멈춰요.', '목표를 바꿔 가며 3판! 오차를 더해서 가장 작은 사람이 이겨요.'],
         ja: ['時計の数字が見えるのは最初の3秒だけです。', '心の中で数えて、目標の時間に時計を押して止めます。', '目標を変えて3回！誤差の合計が一番小さい人の勝ちです。'] } } },
+    { id: 'omok', type: 'duel', page: 'omok.html', icon: 'omok', bg: '#4a3320', min: 2, max: 2, anyLang: true, name: { ko: '오목', ja: '五目並べ' },
+      desc: { ko: '먼저 다섯 개를 이으면 승리!', ja: '先に5つ並べたら勝ち！' }, rank: { field: 'wins', label: { ko: '승리', ja: '勝利' } },
+      info: { time: { ko: '약 5~10분', ja: '約5〜10分' }, rules: {
+        ko: ['번갈아 돌을 놓아서 먼저 다섯 개를 이으면 이겨요.', '한 수에 30초! 3번 연속 넘기면 져요.', '열린 3을 한 번에 두 개 만드는 3-3은 둘 수 없어요.'],
+        ja: ['交互に石を置いて、先に5つ並べた方の勝ちです。', '1手30秒！3回連続で時間切れになると負けです。', '一手で「三」を2つ作る三々は禁じ手です。'] } } },
+    { id: 'appleduel', type: 'duel', page: 'appleduel.html', icon: 'appleduel', bg: '#3a2a5e', min: 2, max: 2, anyLang: true, name: { ko: '사과게임 대결', ja: 'りんご対決' },
+      desc: { ko: '같은 판에서 누가 더 많이 지울까?', ja: '同じ盤面で多く消した方の勝ち！' }, rank: { field: 'wins', label: { ko: '승리', ja: '勝利' } },
+      info: { time: { ko: '90초', ja: '90秒' }, rules: {
+        ko: ['둘이 똑같은 사과 판을 동시에 풀어요.', '사각형 안의 숫자 합이 10이면 사과가 사라져요.', '90초 동안 사과를 더 많이 지운 사람이 이겨요.'],
+        ja: ['2人が同じりんごの盤面を同時に解きます。', '四角の中の数字の合計が10になるとりんごが消えます。', '90秒でりんごを多く消した方の勝ちです。'] } } },
+    { id: 'baseball', type: 'duel', page: 'baseball.html', icon: 'baseball', bg: '#1f4d38', min: 2, max: 2, anyLang: true, name: { ko: '숫자야구', ja: 'ヒットアンドブロー' },
+      desc: { ko: '상대의 비밀 숫자 3개를 먼저 맞혀라', ja: '相手の秘密の数字3つを先に当てよう' }, rank: { field: 'wins', label: { ko: '승리', ja: '勝利' } },
+      info: { time: { ko: '약 5분', ja: '約5分' }, rules: {
+        ko: ['서로 다른 숫자 3개로 비밀 숫자를 정해요.', '번갈아 추리! 숫자와 자리가 맞으면 S, 숫자만 맞으면 B예요.', '더 적은 횟수로 맞히면 승리, 같은 횟수면 무승부예요.'],
+        ja: ['違う数字3つで秘密の数字を決めます。', '交互に推理！数字も位置も合えばS、数字だけ合えばBです。', '少ない回数で当てた方の勝ち。同じ回数なら引き分けです。'] } } },
+    { id: 'ship', type: 'duel', page: 'ship.html', icon: 'ship', bg: '#12305a', min: 2, max: 2, anyLang: true, name: { ko: '배틀십', ja: '海戦ゲーム' },
+      desc: { ko: '숨어 있는 상대의 배를 먼저 찾아 격침!', ja: '隠れた相手の船を先に見つけて撃沈！' }, rank: { field: 'wins', label: { ko: '승리', ja: '勝利' } },
+      info: { time: { ko: '약 5분', ja: '約5分' }, rules: {
+        ko: ['8×8 바다에 배 4척을 숨겨요. 끌어서 옮기고 톡 누르면 돌아가요.', '번갈아 한 칸씩 쏴요. 맞히면 한 번 더!', '상대 배 4척을 모두 먼저 가라앉히면 이겨요.'],
+        ja: ['8×8の海に船を4隻隠します。ドラッグで移動、タップで回転。', '交互に1マスずつ撃ちます。当たればもう一発！', '相手の船4隻をすべて先に沈めたら勝ちです。'] } } },
     { id: 'react', type: 'solo',  page: 'react.html', icon: 'bolt', bg: '#2a2466', min: 1, max: 1, name: { ko: '반응속도 테스트', ja: '反射神経テスト' },
       desc: { ko: '초록불이 켜지면 바로 터치!', ja: '緑になったらすぐタップ！' }, rank: { field: 'avg', label: { ko: '평균 기록', ja: '平均記録' }, asc: true, unit: 'ms' },
       info: { time: { ko: '약 1분', ja: '約1分' }, rules: {
@@ -253,6 +273,11 @@
     ] },
   ];
   const ICONS = {
+    vs: ['kkk..........kkk', 'kwwk........kwwk', 'kwswk......kwswk', '.kwswk....kwswk.', '..kwswk..kwswk..', '...kwswkkwswk...', '....kwswwswk....', '.....kwsswk.....', '.....kswwsk.....', '.k..kswkkwsk..k.', 'kykkswk..kwskkyk', '.kyykk....kkyyk.', '..kyyk....kyyk..', '.kbkkyk..kykkbk.', 'kbk..kk..kk..kbk', '.k............k.'],
+    omok: ['kkkkkkkkkkkkkkkk', 'knnkkkkkbnnnnbnk', 'knkxxxxxknnnnbnk', 'kkxsxxxxxkbbbbbk', 'kkxxxxxxxknnnbnk', 'kkxxxxxxxknnnbnk', 'kkxxxxxxkkkkkbnk', 'kkxxxxxkwwwwwknk', 'kbkxxxkwwwwwwwkk', 'knnkkkkwwwwwwwkk', 'knnbnnkwwwwwwckk', 'knnbnnkwwwwwcckk', 'knnbnnkwwwwccckk', 'kbbbbbbkwwccckbk', 'knnbnnnnkkkkkbnk', 'kkkkkkkkkkkkkkkk'],
+    appleduel: ['..........k.....', '.........kbk....', '....kkkkkkkkkk..', '...krrrrkkmmmmk.', '..krwwrrkkmmmmmk', '..krwrrrkkmmmmmk', '..krrrrrkkmmmmmk', '..krrrrrkkmmmmmk', '..krrrrrkkmmmmmk', '..krrrrrkkmmmmmk', '..krrrrrkkmmmmmk', '...krrrrkkmmmmk.', '...krrrrkkmmmmk.', '....krrrkkmmmk..', '.....kkkkkkkk...', '................'],
+    baseball: ['.....kkkkkk.....', '...kkwwwwwwkk...', '..kwwwwwwwwwwk..', '.krrwwwwwwwwrrk.', '.kwwrwwwwwwrwwk.', 'kwwwwrwwwwrwwwwk', 'kwwwrrwwwwrrwwwk', 'kwwwwrwwwwrwwwwk', 'kwwwwrwwwwrwwwwk', 'kwwwrrwwwwrrwwsk', 'kwwwwrwwwwrwwwsk', '.kwwrwwwwwwrwsk.', '.krrwwwwwwwwrrk.', '..kwwwwwwwwssk..', '...kksssssskk...', '.....kkkkkk.....'],
+    ship: ['................', '.......kk.......', '.......krrk.....', '.......krrrk....', '.......kkkk.....', '.......kk.......', '....kkkkkkk.....', '....kwgwgwk.....', '.kkkkwwwwwkkkkk.', '.kssssssssssssk.', '.kwwwwwwwwwwwwk.', '..krrrrrrrrrrk..', '..kkkkkkkkkkkk..', 'gggggggggggggggg', 'guugggguuggggguu', 'gggggggggggggggg'],
     scale: ['.......kk.......', '......kyyk......', '.kkkkkkyykkkkkk.', '.kyyyyyyyyyyyyk.', '.kkkkkkyykkkkkk.', '..kk..kyyk..kk..', '.k..k.kyyk.k..k.', '.k..k.kyyk.k..k.', 'kkkkkkkyykkkkkkk', 'kggggkkyykkmmmmk', '.kkkk.kyyk.kkkk.', '......kyyk......', '......kyyk......', '....kkyyyykk....', '...kyyyyyyyyk...', '...kkkkkkkkkk...'],
     nose: ['................', '...kkkkkk.......', '..knnnnnnk......', '.knnnnnnnnk.....', '.knffffffnk.....', 'kffffffffffk....', 'kfffkffkfffk....', 'kfffkffkfffkkkkk', 'kfffffffffffffok', 'kfffffffffffffok', 'kfppfffffppkkkkk', 'kffffkkkfffk....', '.kffffffffk.....', '..kkkkkkkk......', '.kggggggggk.....', '.kkkkkkkkkk.....'],
     watch: ['......kkkk......', '......kyyk......', '.......kk.......', '.....kkkkkk.....', '...kkggggggkk...', '..kggwwwwwwggk..', '..kgwwwwkwwwgk..', '.kggwwwwkwwwggk.', '.kgwwwwwkwwwwgk.', '.kgwwwwwkkkkwgk.', '.kgwwwwwwwwwwgk.', '.kggwwwwwwwwggk.', '..kgwwwwwwwwgk..', '..kggwwwwwwggk..', '...kkggggggkk...', '.....kkkkkk.....'],

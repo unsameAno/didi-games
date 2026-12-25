@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#120f1d">
+<title>DIDI Games</title>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="common.css">
+<style>
+  /* 배틀십 — 8×8 바다에 배 4척을 숨기고 번갈아 쏘기 */
+  .wrap { gap: 14px; padding-top: 14px; padding-bottom: 8px; }
+  .sea { width: 100%; aspect-ratio: 1; --bc: var(--ink); --dc: var(--ink); --dp: 7px; user-select: none; -webkit-user-select: none; position: relative; } .sea svg { width: 100%; height: 100%; display: block; }
+  .sea.place { touch-action: none; cursor: grab; max-width: min(400px, calc(100dvh - 330px)); min-width: 260px; margin: 0 auto; } .sea.aim { cursor: crosshair; touch-action: manipulation; }
+  .field2 { display: flex; flex-direction: column; gap: 14px; align-items: center; } .foeS { width: min(100%, 384px, calc(100dvh - 400px)); min-width: 264px; } .meS { width: clamp(128px, calc(100dvh - 696px), 192px); }
+  .cap { font-size: 13px; font-weight: 700; color: var(--muted); text-align: center; margin-bottom: 9px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .cap.on { color: var(--yellow); }
+  .low { display: flex; justify-content: center; align-items: center; gap: 18px; width: 100%; } .fleet { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; } .fleet svg { display: block; } .fleet .dead { opacity: .28; }
+  @media (max-height: 700px) and (max-width: 639px) { .foeS { width: 240px; min-width: 0; } .meS { width: 104px; } .field2 { gap: 11px; } .fleet { gap: 3px; } }
+  .ends { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; padding: 3px; }
+  @media (min-width: 640px) { .field2 { flex-direction: row; justify-content: center; align-items: center; gap: 28px; } .foeS { width: min(340px, calc(100dvh - 330px)); } .low { width: auto; flex-direction: column; } .meS { width: 192px; } }
+</style>
+</head>
+<body>
+<script src="common.js"></script>
+<script src="badges.js"></script>
+<script src="party.js"></script>
+<script src="duel.js"></script>
+<script>
+(() => {
+  if (!NG.requireLogin()) return;
+  NG.addT({
+    ko: { shSet: '배를 숨기세요', shSetSub: '끌어서 옮기고, 톡 누르면 돌아가요.', shMix: '다시 섞기', shOk: '배치 완료', shWait: '상대가 배를 숨기는 중이에요', shReady: '배치 완료', shNot: '배치 중', shNo: '여기서는 돌릴 수 없어요', shLeft: (n) => `배 ${n}척`, shFoe: (n) => `${n}의 바다`, shMine: '내 바다', shAim: '상대 바다를 눌러 쏘세요', shHit: '명중! 한 번 더 쏘세요', shSunk: '격침! 한 번 더 쏘세요', shWin: (n) => `${n}발 만에 배를 모두 가라앉혔어요`, shDone: '이미 쏜 곳이에요', shRemain: '남은 배' },
+    ja: { shSet: '船を隠そう', shSetSub: 'ドラッグで移動、タップで回転します。', shMix: 'シャッフル', shOk: '配置完了', shWait: '相手が船を隠しています', shReady: '配置完了', shNot: '配置中', shNo: 'ここでは回転できません', shLeft: (n) => `残り${n}隻`, shFoe: (n) => `${n}の海`, shMine: '自分の海', shAim: '相手の海をタップして撃とう', shHit: '命中！もう一発どうぞ', shSunk: '撃沈！もう一発どうぞ', shWin: (n) => `${n}発で船をすべて沈めました`, shDone: 'もう撃った場所です', shRemain: '残りの船' },
+  });
+  const t = NG.t, esc = NG.esc, GAME = 'ship', N = 8, LEN = [4, 3, 3, 2], SET = 90000, U = 16;
+  // 배치 = [{c: 왼쪽 위 칸, v: 세로 여부}] ↔ "12h,30v,…" (순서는 LEN과 같음)
+  const cellsOf = (p, i) => Array.from({ length: LEN[i] }, (_, k) => p.c + k * (p.v ? N : 1));
+  const fits = (p, i) => { const x = p.c % N, y = Math.floor(p.c / N); return p.c >= 0 && p.c < N * N && (p.v ? y + LEN[i] <= N : x + LEN[i] <= N); };
+  const clash = (list, i) => { const m = new Set(cellsOf(list[i], i)); return list.some((q, j) => j !== i && cellsOf(q, j).some(c => m.has(c))); };
+  const enc = (l) => l.map(p => p.c + (p.v ? 'v' : 'h')).join(',');
+  const dec = (str) => { const l = String(str || '').split(',').map(x => ({ c: parseInt(x, 10), v: x.endsWith('v') })); return l.length === LEN.length && l.every((p, i) => fits(p, i)) && l.every((p, i) => !clash(l, i)) ? l : null; };
+  const mix = () => { for (;;) { const l = LEN.map(() => ({ c: Math.floor(Math.random() * N * N), v: Math.random() < .5 })), r = dec(enc(l)); if (r) return r; } };
+  NG.ship = { dec, enc, mix, cellsOf };
+
+  // 배 그림: 위에서 본 모습. 앞쪽(오른쪽·아래)은 뾰족하고 뒤쪽은 네모
+  const hull = {}, shipG = (len, v, dead) => hull[`${len}${!!v}${!!dead}`] || (hull[`${len}${!!v}${!!dead}`] = (() => {
+    const W = len * U, x0 = 1, x1 = W - 2, half = (x) => x === x0 ? 4 : x > x1 - 5 ? x1 - x + .5 : 5, C = dead ? ['#a3465a', '#7d3044', '#c76a78', '#5a1f33'] : ['#c3cad8', '#949cb2', '#eef1f7', '#4d5672'];
+    const tur = (x, y) => { for (let k = 0; k < len; k++) { const d = x - (k * U + 5), e = y - 5; if (k === len - 1 && d > 4) continue; if (d >= 0 && d < 6 && e >= 0 && e < 6) return (d === 0 || d === 5) && (e === 0 || e === 5) ? null : d === 0 || d === 5 || e === 0 || e === 5 ? '#2a1f3d' : k % 2 ? C[2] : C[3]; } return null; };
+    return NG.pxShape(W, U, (x, y) => x >= x0 && x <= x1 && Math.abs(y - 7.5) <= half(x), (x, y) => tur(x, y) || (y >= 11 ? C[1] : C[0]), '#2a1f3d', v);
+  })());
+  const HIT = ['....kk....', '.kk.krk.k.', '.krkkrrkrk', '..krryyrk.', 'kkryyyyrk.', '.krrywyrkk', '..kryyyrrk', '.krrrrrkk.', '.krkkrk...', '..k..k....'];
+  const rows = (g, pal, ox, oy) => g.map((r, y) => [...r].map((c, x) => pal[c] ? `<rect x="${x + ox}" y="${y + oy}" width="1" height="1" fill="${pal[c]}"/>` : '').join('')).join('');
+  const hitG = rows(HIT, { k: '#2a1f3d', r: '#ff4d5e', y: '#ffd23f', w: '#ffffff' }, 3, 3), missG = NG.pxShape(16, 16, (x, y) => (x - 7.5) ** 2 + (y - 7.5) ** 2 < 14, () => '#ffffff', '#17406f');
+  const BG = (() => { let r = ''; for (let i = 0; i < N * N; i++) r += `<rect x="${i % N * U}" y="${Math.floor(i / N) * U}" width="16" height="16" fill="${(i % N + Math.floor(i / N)) % 2 ? '#2d74bd' : '#286ab0'}"/>`; return r; })();
+  // ships: [{c, v, len, dead}], shots: 64글자 ('.' 안 쏨, 'o' 빗나감, 'x' 명중)
+  const sea = (ships, shots, last, hold) => {
+    const xy = (c) => `translate(${c % N * U} ${Math.floor(c / N) * U})`; let r = BG;
+    ships.forEach((p, i) => { r += `<g transform="${xy(p.c)}"${hold === i ? ' opacity=".75"' : ''}>${shipG(p.len, p.v, !!p.dead)}</g>`; });
+    [...(shots || '')].forEach((ch, c) => { if (ch !== '.') r += `<g transform="${xy(c)}">${ch === 'x' ? hitG : missG}${c === last ? '<path d="M0 0h16v16h-16zM1 1v14h14v-14z" fill="#ffd23f" fill-rule="evenodd"/>' : ''}</g>`; });
+    return `<svg viewBox="0 0 128 128" shape-rendering="crispEdges" aria-hidden="true">${r}</svg>`;
+  };
+  const fleetOf = (s, id) => dec(((P.sub.fleet || {})[s.gid] || {})[id]), shotsOn = (s, id) => (s.sh || {})[id] || '.'.repeat(N * N);
+  const downOn = (s, id) => String((s.down || {})[id] || '').split(',').filter(Boolean).map(x => { const [i, p] = x.split(':'); return { i: +i, c: parseInt(p, 10), v: p.endsWith('v'), len: LEN[+i], dead: true }; });
+  const allOf = (s, id) => { const dead = downOn(s, id).map(x => x.i); return (fleetOf(s, id) || []).map((p, i) => ({ ...p, len: LEN[i], dead: dead.includes(i) })); };
+  const leftN = (s, id) => LEN.length - downOn(s, id).length;
+  const cnt = (str, ch) => str.split(ch).length - 1;
+  let plan = null, planGid = 0;
+
+  const P = NG.duel({
+    game: GAME, turnSec: 25, paths: ['fleet'],
+    fresh: () => ({ sh: {}, down: {}, lastC: -1, lastU: '', res: '', st: {} }),
+    start: (b) => ({ ...b, phase: 'set', endAt: NG.now() + SET, dur: SET }),
+    host(s) {
+      if (s.phase !== 'set') return; const ids = P.cands(s);
+      if (ids.every(id => fleetOf(s, id))) return P.push(P.go(s, {}));
+      if (P.over(s, 1500)) for (const id of ids) if (!fleetOf(s, id)) P.room.ref.child(`fleet/${s.gid}/${id}`).set(enc(mix()));
+    },
+    move(s, c) {
+      const me = s.turn, foe = P.foe(me, s), fl = fleetOf(s, foe), old = shotsOn(s, foe); if (!fl || !(c >= 0 && c < N * N) || old[c] !== '.') return false;
+      const k = fl.findIndex((p, i) => cellsOf(p, i).includes(c)), hit = k >= 0, now = old.slice(0, c) + (hit ? 'x' : 'o') + old.slice(c + 1), sunk = hit && cellsOf(fl[k], k).every(x => now[x] === 'x');
+      const a = { h: 0, H: 0, m: 0, M: 0, ...((s.st || {})[me] || {}) }; if (hit) { a.h++; a.m = 0; a.H = Math.max(a.H, a.h); } else { a.m++; a.h = 0; a.M = Math.max(a.M, a.m); }
+      const patch = { sh: { ...(s.sh || {}), [foe]: now }, lastC: c, lastU: foe, res: sunk ? 'sunk' : hit ? 'hit' : 'miss', st: { ...(s.st || {}), [me]: a } };
+      if (sunk) patch.down = { ...(s.down || {}), [foe]: [(s.down || {})[foe], `${k}:${fl[k].c}${fl[k].v ? 'v' : 'h'}`].filter(Boolean).join(',') };
+      if (sunk && leftN({ ...s, ...patch }, foe) === 0) P.finish(s, me, 'sunk', patch); else P.next(s, patch, hit);
+    },
+    side: (s, id) => s.phase === 'set' ? t(fleetOf(s, id) ? 'shReady' : 'shNot') : t('shLeft', leftN(s, id)),
+    why: (s) => t('shWin', cnt(shotsOn(s, P.foe(s.win, s)), 'x') + cnt(shotsOn(s, P.foe(s.win, s)), 'o')),
+    after(view, s) { const a = P.left2(), d = NG.el('div', 'ends'); for (const id of [a, P.foe(a)]) d.insertAdjacentHTML('beforeend', `<div><div class="cap">${esc(t('shFoe', P.name(id)))}</div><div class="sea pxb">${sea(allOf(s, id), shotsOn(s, id))}</div></div>`); view.appendChild(d); },
+    key: (s) => P.cands(s).map(id => !!fleetOf(s, id)).join(),
+    still: (s) => s.phase === 'set',
+    draw: {
+      set(view, acts, s) {
+        P.vs(view, s); const mine = P.isIn() && fleetOf(s, P.me); if (!P.isIn()) { view.insertAdjacentHTML('beforeend', `<div class="card qcard">${NG.icon('ship', 128)}<div class="q">${t('ptWatch')}</div></div>`); return P.msg(acts, t('shWait')); }
+        if (planGid !== s.gid) { planGid = s.gid; plan = mix(); }
+        const show = () => (mine || plan).map((p, i) => ({ ...p, len: LEN[i] }));
+        view.insertAdjacentHTML('beforeend', `<div class="note"><b style="color:var(--yellow);font-size:18px">${t(mine ? 'shReady' : 'shSet')}</b>${mine ? '' : '<br>' + t('shSetSub')}</div>`);
+        const d = NG.el('div', 'sea pxb' + (mine ? '' : ' place')); if (mine) d.style.cssText = 'max-width:min(400px, calc(100dvh - 330px));min-width:260px;margin:0 auto'; d.id = 'plan'; d.innerHTML = sea(show()); view.appendChild(d);
+        if (mine) return P.msg(acts, t('shWait'));
+        let g = null; const paint = () => { d.innerHTML = sea(show(), '', -1, g && g.moved ? g.i : -1); };
+        const pos = (e) => { const r = d.getBoundingClientRect(); return { x: Math.floor((e.clientX - r.left) / r.width * N), y: Math.floor((e.clientY - r.top) / r.height * N) }; };
+        d.addEventListener('pointerdown', (e) => { if (g) return; const q = pos(e), c = q.y * N + q.x, i = plan.findIndex((p, k) => cellsOf(p, k).includes(c)); if (i < 0) return; e.preventDefault(); d.setPointerCapture(e.pointerId); g = { id: e.pointerId, i, sx: q.x, sy: q.y, x0: plan[i].c % N, y0: Math.floor(plan[i].c / N), old: { ...plan[i] }, moved: false }; });
+        d.addEventListener('pointermove', (e) => {
+          if (!g || e.pointerId !== g.id) return; const q = pos(e), p = plan[g.i], L = LEN[g.i]; if (!g.moved && q.x === g.sx && q.y === g.sy) return; g.moved = true;
+          const x = Math.max(0, Math.min(N - (p.v ? 1 : L), g.x0 + q.x - g.sx)), y = Math.max(0, Math.min(N - (p.v ? L : 1), g.y0 + q.y - g.sy)); p.c = y * N + x; paint();
+        });
+        const drop = (e) => {
+          if (!g || e.pointerId !== g.id) return; const { i, old, moved, sx, sy } = g; g = null;
+          if (moved) { if (clash(plan, i)) plan[i] = old; }
+          else {   // 톡 누르면 누른 칸 근처에서 돌린다. 막혀 있으면 되는 자리를 가까운 곳부터 찾음
+            const L = LEN[i], v = !old.v, cand = []; for (let k = 0; k < L; k++) { const x = v ? sx : sx - k, y = v ? sy - k : sy; if (x >= 0 && y >= 0) cand.push({ c: y * N + x, v }); }
+            const want = v ? sx - old.c % N : sy - Math.floor(old.c / N); cand.sort((a, b) => Math.abs((v ? sy - Math.floor(a.c / N) : sx - a.c % N) - want) - Math.abs((v ? sy - Math.floor(b.c / N) : sx - b.c % N) - want));
+            const good = cand.find(p => { plan[i] = p; return fits(p, i) && !clash(plan, i); }); plan[i] = good || old; if (!good) NG.toast(t('shNo'), 1400);
+          }
+          paint();
+        };
+        d.addEventListener('pointerup', drop); d.addEventListener('pointercancel', drop);
+        acts.appendChild(P.btn('btn-ghost', t('shMix'), () => { plan = mix(); paint(); }));
+        const b = P.btn('btn-main', t('shOk'), () => P.room.ref.child(`fleet/${s.gid}/${P.me}`).set(enc(plan)).catch(() => {})); b.style.flex = '2'; acts.appendChild(b);
+      },
+      run(view, acts, s) {
+        P.vs(view, s); const a = P.left2(), foe = P.foe(a), can = P.myTurn(s), my = P.isIn(), wrap = NG.el('div', 'field2'), dead = downOn(s, foe).map(x => x.i);
+        wrap.innerHTML = `<div class="foeS"><div class="cap${can ? ' on' : ''}">${esc(t('shFoe', P.name(foe)))}</div><div class="sea pxb${can ? ' aim' : ''}" id="foeSea">${sea(downOn(s, foe), shotsOn(s, foe), s.lastU === foe ? s.lastC : -1)}</div></div>`
+          + `<div class="low"><div class="meS"><div class="cap">${esc(my ? t('shMine') : t('shFoe', P.name(a)))}</div><div class="sea pxb">${sea(my ? allOf(s, a) : downOn(s, a), shotsOn(s, a), s.lastU === a ? s.lastC : -1)}</div></div>`
+          + `<div class="fleet"><div class="cap" style="margin:0">${t('shRemain')}</div>${LEN.map((n, i) => `<svg class="${dead.includes(i) ? 'dead' : ''}" viewBox="0 0 ${n * U} 16" width="${n * 20}" height="20" shape-rendering="crispEdges" aria-hidden="true">${shipG(n, false, dead.includes(i))}</svg>`).join('')}</div></div>`;
+        view.appendChild(wrap); const f = wrap.querySelector('#foeSea');
+        f.addEventListener('click', (e) => {
+          const n = P.state; if (!P.myTurn(n)) return; const r = f.getBoundingClientRect(), x = Math.floor((e.clientX - r.left) / r.width * N), y = Math.floor((e.clientY - r.top) / r.height * N); if (x < 0 || y < 0 || x >= N || y >= N) return;
+          const c = y * N + x; if (shotsOn(n, foe)[c] !== '.') return NG.toast(t('shDone'), 1400); P.send(c);
+        });
+        P.turnMsg(acts, s, t(s.lastU === foe && s.n && !s.skipped && s.res === 'sunk' ? 'shSunk' : s.lastU === foe && s.n && !s.skipped && s.res === 'hit' ? 'shHit' : 'shAim'));
+      },
+    },
+    ended(s) {
+      if (!NG.Badge) return; const w = s.win === P.me, a = (s.st || {})[P.me] || {};
+      NG.Badge.run({ h_plays: 1, h_wins: w, h_flaw: w && s.why === 'sunk' && leftN(s, P.me) === LEN.length, h_combo: (a.H || 0) >= 4, h_fish: (a.M || 0) >= 8 });
+    },
+  });
+})();
+</script>
+</body>
+</html>

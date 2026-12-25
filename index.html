@@ -34,6 +34,10 @@
   /* 썸네일 그림은 정가운데보다 도트 한 칸만큼 아래로 (바닥에 붙이는 그림은 제외) */
   .gcard .gic:not(.btm) .pxi { transform: translateY(3px); } .info-ic:not(.btm) .pxi { transform: translateY(4px); } .rroom .ic:not(.btm) .pxi { transform: translateY(2px); }   /* 버튼 안 아이콘에 붙는 오른쪽 여백(6px)을 없애야 정가운데 */
   .gsec + .gsec { margin-top: 30px; }
+  /* 멀티 · 2인 · 1인 바로가기: 스크롤해도 위에 붙어 있고, 지금 보고 있는 구역이 노란색 */
+  .gjump { position: sticky; top: var(--gjt, 0px); z-index: 8; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; padding: 9px 3px 12px; margin-bottom: 12px; background: var(--bg); }
+  .gjump button { margin: 0; padding: 8px 6px; font-size: 14px; display: inline-flex; align-items: center; justify-content: center; gap: 7px; } .gjump button .pxi { margin: 0; } .gjump button > i { line-height: 0; }
+  .gjump button.on { background: var(--yellow); color: #1a1426; }
   .gsec-h { display: flex; align-items: center; gap: 8px; margin: 0 2px 14px; }
   .gsec-h h2 { font-size: 16px; color: var(--text); }
   .gsec-h small { font-size: 12px; color: var(--muted); }
@@ -191,11 +195,20 @@
     <button data-tab="rank"><i data-ic="trophy" data-size="18"></i><span data-t="tabRank"></span></button>
   </div>
   <div class="sec" id="sec-games">
-    <div class="gsec">
+    <nav class="gjump" id="gjump">
+      <button type="button" data-go="multi"><i data-ic="people" data-size="20"></i><span data-t="jMulti"></span></button>
+      <button type="button" data-go="duel"><i data-ic="vs" data-size="16"></i><span data-t="jDuel"></span></button>
+      <button type="button" data-go="solo"><i data-ic="star" data-size="20"></i><span data-t="jSolo"></span></button>
+    </nav>
+    <div class="gsec" id="gsec-multi">
       <div class="gsec-h"><i data-ic="people" data-size="20"></i><h2 data-t="secMulti"></h2><small data-t="secMultiSub"></small></div>
       <div class="games" id="gamesMulti"></div>
     </div>
-    <div class="gsec">
+    <div class="gsec" id="gsec-duel">
+      <div class="gsec-h"><i data-ic="vs" data-size="16"></i><h2 data-t="secDuel"></h2><small data-t="secDuelSub"></small></div>
+      <div class="games" id="gamesDuel"></div>
+    </div>
+    <div class="gsec" id="gsec-solo">
       <div class="gsec-h"><i data-ic="star" data-size="20"></i><h2 data-t="secSolo"></h2><small data-t="secSoloSub"></small></div>
       <div class="games" id="gamesSolo"></div>
     </div>
@@ -248,10 +261,10 @@
 (() => {
   NG.addT({
     ko: { pinLabel: '비밀번호 (선택)', pinPh: '숫자 4자리', pinRule: '비밀번호는 숫자 4자리예요.', pinNeed: '비밀번호가 걸린 닉네임이에요. 내 닉네임이면 비밀번호를 입력해 주세요.', pinWrong: '비밀번호가 달라요.', tabGames: '게임', tabRooms: '열린 방', tabRank: '랭킹', appDesc: '친구들과 폰으로 즐기는 미니게임 모음!<br>닉네임과 캐릭터를 정하고 들어오세요.', notFound: '그 코드의 방을 찾을 수 없어요. 코드를 확인해 주세요.',
-      myRec: '내 기록', newRoom: '새 방 만들기', playNow: '바로 시작', makeRoom: '방 만들기', startNow: '시작하기', langAny: '언어 달라도 가능', langSame: '같은 언어끼리만', secMulti: '멀티 게임', secMultiSub: '방을 만들고 친구와 함께', secSolo: '1인 게임', secSoloSub: '혼자서 기록 도전',
+      myRec: '내 기록', newRoom: '새 방 만들기', playNow: '바로 시작', makeRoom: '방 만들기', startNow: '시작하기', langAny: '언어 달라도 가능', langSame: '같은 언어끼리만', secMulti: '멀티 게임', secMultiSub: '방을 만들고 친구와 함께', secDuel: '2인 게임', secDuelSub: '친구와 1대1 대결', jMulti: '멀티', jDuel: '2인', jSolo: '1인', secSolo: '1인 게임', secSoloSub: '혼자서 기록 도전',
       hideMe: '내 접속 숨기기', hiddenNote: '지금은 접속 중 목록에 내가 보이지 않아요. 게임 방 안과 랭킹에는 그대로 보여요.', people: (a, b) => a === b ? `${a}명` : `${a}~${b}명`, solo: '혼자', edit: '변경', rankLabelPlays: '판' },
     ja: { pinLabel: 'パスワード（任意）', pinPh: '数字4桁', pinRule: 'パスワードは数字4桁です。', pinNeed: 'パスワード付きのニックネームです。自分のものならパスワードを入力してください。', pinWrong: 'パスワードが違います。', tabGames: 'ゲーム', tabRooms: '部屋', tabRank: 'ランキング', appDesc: '友達とスマホで遊ぶミニゲーム集！<br>ニックネームとキャラを決めて入ろう。', notFound: 'そのコードの部屋が見つかりません。コードを確認してください。',
-      myRec: '自分の記録', newRoom: '部屋を作る', playNow: 'すぐ遊ぶ', makeRoom: '部屋を作る', startNow: 'スタート', langAny: '言語が違ってもOK', langSame: '同じ言語同士のみ', secMulti: 'マルチゲーム', secMultiSub: '部屋を作って友達と', secSolo: 'ひとりゲーム', secSoloSub: 'ひとりで記録に挑戦',
+      myRec: '自分の記録', newRoom: '部屋を作る', playNow: 'すぐ遊ぶ', makeRoom: '部屋を作る', startNow: 'スタート', langAny: '言語が違ってもOK', langSame: '同じ言語同士のみ', secMulti: 'マルチゲーム', secMultiSub: '部屋を作って友達と', secDuel: '2人ゲーム', secDuelSub: '友達と1対1の対決', jMulti: 'マルチ', jDuel: '2人', jSolo: 'ひとり', secSolo: 'ひとりゲーム', secSoloSub: 'ひとりで記録に挑戦',
       hideMe: '自分を非表示にする', hiddenNote: '今は接続中リストに表示されません。ゲームの部屋とランキングにはそのまま表示されます。', people: (a, b) => a === b ? `${a}人` : `${a}〜${b}人`, solo: 'ひとり', edit: '変更', rankLabelPlays: '回' },
   });
   const $ = (id) => document.getElementById(id);
@@ -304,6 +317,19 @@
   $('badgeBtn').addEventListener('click', () => NG.Badge && NG.Badge.open());
   if (NG.Badge) NG.Badge.onChange(renderBadgeBtn);
 
+  // ── 멀티 · 2인 · 1인 바로가기
+  const secTop = (k) => $('gsec-' + k).getBoundingClientRect().top + scrollY, stickH = () => { const h = innerWidth <= 760 ? document.querySelector('.lhead').offsetHeight + 3 : 0; document.documentElement.style.setProperty('--gjt', h + 'px'); return h + $('gjump').offsetHeight; };
+  let jumpTo = null, jumpT = null;
+  function spy() {
+    if ($('sec-games').classList.contains('hidden') || $('lobby').classList.contains('hidden')) return; const y = scrollY + stickH() + 24; let cur = 'multi';
+    for (const k of ['multi', 'duel', 'solo']) if (secTop(k) <= y) cur = k;
+    if (scrollY > 0 && innerHeight + scrollY >= document.documentElement.scrollHeight - 4) cur = 'solo';
+    document.querySelectorAll('#gjump button').forEach(b => b.classList.toggle('on', b.dataset.go === (jumpTo || cur)));
+  }
+  const unjump = () => { jumpTo = null; };
+  document.querySelectorAll('#gjump button').forEach(b => b.addEventListener('click', () => { jumpTo = b.dataset.go; clearTimeout(jumpT); jumpT = setTimeout(unjump, 900); window.scrollTo({ top: secTop(jumpTo) - stickH() - 4, behavior: 'smooth' }); spy(); }));
+  addEventListener('scroll', spy, { passive: true }); addEventListener('resize', spy); for (const e of ['wheel', 'touchmove']) addEventListener(e, unjump, { passive: true });
+
   // ── 접속자 패널
   let onlineAll = [], onlineOpen = false, onlineOff = null;
   function renderOnline() {
@@ -330,7 +356,7 @@
 
   // ── 로비 탭
   let tab = 'games'; try { tab = sessionStorage.getItem('dm-tab') || 'games'; } catch {}
-  function showTab(name) { tab = name; try { sessionStorage.setItem('dm-tab', name); } catch {} document.querySelectorAll('#ltabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === name)); for (const k of ['games', 'rooms', 'rank']) $('sec-' + k).classList.toggle('hidden', k !== name); if (name === 'rank') loadRank(); }
+  function showTab(name) { tab = name; try { sessionStorage.setItem('dm-tab', name); } catch {} document.querySelectorAll('#ltabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === name)); for (const k of ['games', 'rooms', 'rank']) $('sec-' + k).classList.toggle('hidden', k !== name); if (name === 'rank') loadRank(); if (name === 'games') spy(); }
   document.querySelectorAll('#ltabs button').forEach(b => b.addEventListener('click', () => { showTab(b.dataset.tab); window.scrollTo({ top: 0 }); }));
   let roomsOff = null, rankGame = NG.GAMES[0].id;
   function showLobby(quiet) {
@@ -350,8 +376,8 @@
   }
   function escapeHtml(s) { return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
   function renderGames() {
-    for (const type of ['multi', 'solo']) {
-      const w = $(type === 'multi' ? 'gamesMulti' : 'gamesSolo'); w.innerHTML = '';
+    for (const type of ['multi', 'duel', 'solo']) {
+      const w = $({ multi: 'gamesMulti', duel: 'gamesDuel', solo: 'gamesSolo' }[type]); w.innerHTML = '';
       NG.GAMES.filter(g => !g.rankOnly && (g.type || 'multi') === type).forEach((g, i) => {
         const c = NG.el('button', 'gcard ' + type); c.style.animationDelay = (i * 0.06) + 's';
         const ppl = type === 'solo' ? NG.t('solo') : NG.t('people', g.min, g.max);
