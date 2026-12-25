@@ -1,8 +1,9 @@
-/* DIDI Games — 2인 대결 게임 공통 틀 (오목 · 사과게임 대결 · 숫자야구 · 배틀십). common.js → badges.js → party.js 다음에 불러온다.
+/* DIDI Games — 2인 대결 게임 공통 틀 (오목 · 오델로 · 사과게임 대결 · 숫자야구 · 배틀십). common.js → badges.js → party.js 다음에 불러온다.
    party.js 위에 얹어서 대결 상단 카드(나 vs 상대), 차례 넘기기, 시간 초과, 기권승, 상대 전적, 결과 화면을 처리한다.
    NG.duel({ game, turnSec, paths, fresh, start, move, host, side, mid, draw, after, why, key, tick, still, ended })
      start(base)       시작 상태. base.first = 먼저 하는 사람 (첫 판은 무작위, 다음 판부터 번갈아)
      move(st, v)       방장: 차례인 사람이 P.send(v)로 보낸 수를 판정 → P.next(...) 또는 P.finish(...). 잘못된 수면 false
+     can(st, uid)      (선택) 그 사람이 둘 수 있는지. false면 시간이 지나도 차례를 넘기지 않음 (오델로)
      host(st)          방장: 차례제가 아닌 단계(phase !== 'run')의 판정
      side(st, uid)     상단 카드의 이름 아래에 넣을 HTML
      after(view, st)   결과 카드 아래에 붙일 내용 · why(st) 결과 설명 문구
@@ -54,7 +55,7 @@
         if (P.over(s, 900)) {
           const k = ((s.skip || {})[s.turn] || 0) + 1, skip = { ...(s.skip || {}), [s.turn]: k };
           if (k >= LIMIT) P.finish({ ...s, skip }, P.foe(s.turn, s), 'time');
-          else P.push({ ...s, skip, n: s.n + 1, turn: P.foe(s.turn, s), skipped: s.turn, endAt: NG.now() + turnMs, dur: turnMs });
+          else { const foe = P.foe(s.turn, s), stay = o.can && !o.can(s, foe); P.push({ ...s, skip, n: s.n + 1, turn: stay ? s.turn : foe, skipped: stay ? '' : s.turn, endAt: NG.now() + turnMs, dur: turnMs }); }
         }
       },
       quit: (s, live) => { if (live.length !== 1 || !P.cands(s).includes(live[0])) return false; P.finish(s, live[0], 'quit'); return true; },
