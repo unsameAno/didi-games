@@ -147,28 +147,28 @@
   // ───── 화면 조각
   const css = `
   .bd-toast { position: fixed; left: 50%; top: max(14px, env(safe-area-inset-top)); transform: translateX(-50%); z-index: 90; display: flex; align-items: center; gap: 10px; padding: 8px 14px 8px 8px; background: #2a2148; color: var(--text); font-weight: 700; font-size: 13px; box-shadow: 0 -3px 0 0 var(--yellow), 0 3px 0 0 var(--yellow), -3px 0 0 0 var(--yellow), 3px 0 0 0 var(--yellow), 0 9px 0 0 var(--ink); animation: bdin .35s steps(4) both; max-width: calc(100vw - 30px); }
-  .bd-toast small { display: block; font-size: 10px; color: var(--yellow); font-weight: 700; } .bd-toast .ic { background: var(--ink); padding: 4px; line-height: 0; }
+  .bd-toast small { display: block; font-size: 12px; color: var(--yellow); font-weight: 700; } .bd-toast .ic { background: var(--ink); padding: 4px; line-height: 0; }
   @keyframes bdin { from { transform: translate(-50%, -30px); opacity: 0; } to { transform: translate(-50%, 0); opacity: 1; } }
   .bd-wrap { position: fixed; inset: 0; z-index: 60; background-color: var(--bg); overflow-y: auto; -webkit-overflow-scrolling: touch; }
   .bd-in { max-width: 760px; margin: 0 auto; padding: 0 15px calc(30px + env(safe-area-inset-bottom)); }
   .bd-head { position: sticky; top: 0; z-index: 2; background: var(--bg); padding: max(12px, env(safe-area-inset-top)) 3px 12px; display: flex; align-items: center; gap: 12px; }
   .bd-head h2 { font-size: 18px; display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0; } .bd-head button { min-height: 40px; padding: 6px 12px; margin: 0; }
   .bd-head .cnt { font-size: 13px; font-weight: 700; color: #1a1426; background: var(--yellow); padding: 3px 8px; }
-  .bd-rep { background: var(--panel); padding: 12px; margin: 6px 3px 18px; } .bd-rep h3 { font-size: 12px; color: var(--muted); margin-bottom: 10px; } .bd-rep p { font-size: 11px; color: var(--muted); line-height: 1.6; margin-top: 10px; }
+  .bd-rep { background: var(--panel); padding: 12px; margin: 6px 3px 18px; } .bd-rep h3 { font-size: 12px; color: var(--muted); margin-bottom: 10px; } .bd-rep p { font-size: 12px; color: var(--muted); line-height: 1.6; margin-top: 10px; }
   .bd-slots { display: flex; gap: 12px; } .bd-slot { width: 64px; height: 64px; background: var(--ink); display: flex; align-items: center; justify-content: center; color: var(--line); font-weight: 700; }
   .bd-tabs { display: flex; gap: 10px; overflow-x: auto; padding: 3px 3px 12px; scrollbar-width: none; } .bd-tabs::-webkit-scrollbar { display: none; }
-  .bd-tabs button { flex-shrink: 0; display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; font-size: 12px; min-height: 40px; margin: 0 0 3px; white-space: nowrap; } .bd-tabs button.on { background: var(--yellow); color: #1a1426; } .bd-tabs button small { font-size: 10px; opacity: .8; }
+  .bd-tabs button { flex-shrink: 0; display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; font-size: 12px; min-height: 40px; margin: 0 0 3px; white-space: nowrap; } .bd-tabs button.on { background: var(--yellow); color: #1a1426; } .bd-tabs button small { font-size: 12px; opacity: .8; }
   /* PC(마우스): 탭을 여러 줄로 접어 놓고, 두 줄을 넘으면 '더 보기'로 펼침. 폰은 옆으로 밀어 넘김 */
   @media (hover: hover) and (min-width: 620px) { .bd-tabs { flex-wrap: wrap; overflow: hidden; padding-bottom: 3px; } .bd-tabs button { margin-bottom: 6px; } }
   .bd-more { display: block; margin: 0 3px 12px auto; padding: 4px 12px; font-size: 12px; min-height: 34px; } .bd-tabs + .bd-more.hidden + .bd-body { margin-top: 9px; }
   .bd-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px 12px; padding: 3px; } @media (min-width: 620px) { .bd-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
-  .bd-cell { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px 4px 8px; background: var(--panel); min-height: 0; margin: 0; font-size: 11px; line-height: 1.35; text-align: center; word-break: keep-all; --bc: var(--line); --dc: var(--ink); --dp: 4px; --in: 0 0 0 0 transparent; }
+  .bd-cell { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px 4px 8px; background: var(--panel); min-height: 0; margin: 0; font-size: 12px; line-height: 1.35; text-align: center; word-break: keep-all; --bc: var(--line); --dc: var(--ink); --dp: 4px; --in: 0 0 0 0 transparent; }
   .bd-cell .ic { background: var(--ink); padding: 4px; line-height: 0; } .bd-cell.lock { color: var(--muted); } .bd-cell.got { --bc: var(--yellow); } .bd-cell.rep { --bc: var(--pink); }
-  .bd-cell small { font-size: 10px; color: var(--muted); } .bd-cell.t1 { --bc: #c9794a; } .bd-cell.t2 { --bc: #cfd3e6; } .bd-cell.t3 { --bc: var(--yellow); }
+  .bd-cell small { font-size: 12px; color: var(--muted); } .bd-cell.t1 { --bc: #c9794a; } .bd-cell.t2 { --bc: #cfd3e6; } .bd-cell.t3 { --bc: var(--yellow); }
   .bd-sec { font-size: 13px; color: var(--muted); margin: 26px 3px 12px; font-weight: 700; } .bd-empty { color: var(--muted); font-size: 12px; padding: 18px; text-align: center; background: var(--panel); margin: 3px; line-height: 1.7; }
   .bd-modal { position: fixed; inset: 0; z-index: 70; background: rgba(7,5,14,.8); display: flex; align-items: center; justify-content: center; padding: 20px; }
   .bd-box { width: 100%; max-width: 320px; background: var(--panel); padding: 20px 18px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 10px; box-shadow: 0 -3px 0 0 var(--line), 0 3px 0 0 var(--line), -3px 0 0 0 var(--line), 3px 0 0 0 var(--line), 0 9px 0 0 var(--ink); animation: pop .2s steps(3); }
-  .bd-box .ic { background: var(--ink); padding: 8px; line-height: 0; } .bd-box h3 { font-size: 18px; color: var(--yellow); } .bd-box p { font-size: 13px; line-height: 1.7; word-break: keep-all; } .bd-box small { font-size: 11px; color: var(--muted); }
+  .bd-box .ic { background: var(--ink); padding: 8px; line-height: 0; } .bd-box h3 { font-size: 18px; color: var(--yellow); } .bd-box p { font-size: 13px; line-height: 1.7; word-break: keep-all; } .bd-box small { font-size: 12px; color: var(--muted); }
   .bd-bar { width: 100%; height: 10px; background: var(--ink); position: relative; } .bd-bar i { position: absolute; inset: 0 auto 0 0; background: var(--mint); }
   .bd-box button { width: 100%; margin: 0; font-size: 14px; }
   .bd-box .bd-game { display: inline-flex; align-items: center; gap: 5px; margin-bottom: -2px; }`;
@@ -242,7 +242,7 @@
     const rep = arr(v.rep).slice(0, 3), n = LIST.filter(b => (v.got || {})[b.id]).length;
     m.querySelector('.mc').textContent = t('badgeN', n);
     const s = m.querySelector('.mr'); s.style.justifyContent = 'center';
-    if (!rep.length) s.innerHTML = `<small>${t('none')}</small>`; else for (const id of rep) { const b = LIST.find(x => x.id === id); if (!b) continue; const d = document.createElement('div'); d.style.cssText = 'display:flex;flex-direction:column;align-items:center;gap:4px;width:84px;font-size:10px;line-height:1.3'; d.innerHTML = `<div class="bd-slot pxb" style="width:56px;height:56px">${svg(id, 48)}</div><span>${esc(b.name[L()])}</span>`; s.appendChild(d); }
+    if (!rep.length) s.innerHTML = `<small>${t('none')}</small>`; else for (const id of rep) { const b = LIST.find(x => x.id === id); if (!b) continue; const d = document.createElement('div'); d.style.cssText = 'display:flex;flex-direction:column;align-items:center;gap:4px;width:84px;font-size:12px;line-height:1.3'; d.innerHTML = `<div class="bd-slot pxb" style="width:56px;height:56px">${svg(id, 48)}</div><span>${esc(b.name[L()])}</span>`; s.appendChild(d); }
   }
   NG.Badge = { LIST, run, addTitle, open, mini, load, art: svg, ready: () => ready, count: () => gotCount(), total: LIST.length, newCount: () => { try { return +localStorage.getItem('dm-bnew') || 0; } catch { return 0; } }, onChange: (f) => listeners.push(f), t };
   if (NG.me) load();

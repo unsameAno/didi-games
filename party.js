@@ -9,8 +9,7 @@
   .top h1 { font-size: 15px; } .top .pxi { margin: 0; }
   .top button { min-height: 36px; padding: 6px 12px; font-size: 13px; margin: 0; }
   .tbtns { margin-left: auto; display: flex; gap: 8px; }
-  @media (max-width: 760px) { .top .logo-t, .top h1 .pxi { display: none; } .top button { padding: 6px 10px; } }
-  .btn-main { background: #2f4fa8; color: #fff; --dc: #14234f; }
+  @media (max-width: 760px) { .top .logo-t, .top h1 .pxi { display: none; } .top button { padding: 6px 7px; font-size: 12px; } .top h1 { font-size: 14px; } .tbtns { gap: 7px; } }
   .wrap { flex: 1; width: 100%; max-width: 600px; margin: 0 auto; padding: 20px 15px 16px; display: flex; flex-direction: column; gap: 18px; }
   .qcard { text-align: center; padding: 18px 14px; display: flex; flex-direction: column; gap: 12px; align-items: center; }
   .qcard .pxi, .qcard .px { margin: 0; }
@@ -75,7 +74,8 @@
       live: (s) => P.cands(s).filter(P.here),
       // 중간에 나간 사람도 이름과 캐릭터가 보이게 판을 시작할 때 저장해 둔 값을 쓴다
       name: (id) => { const p = (P.state.ppl || {})[id]; return (p && p.n) || room.nameOf(id); },
-      av: (id, size) => { const p = (P.state.ppl || {})[id]; return NG.avatarSVG(p ? p.a : room.avOf(id), size); },
+      // mood('happy' | 'sad')를 주면 표정이 바뀐 캐릭터
+      av: (id, size, mood) => { const p = (P.state.ppl || {})[id], a = p ? p.a : room.avOf(id); return mood ? NG.moodSVG(a, size, mood) : NG.avatarSVG(a, size); },
       who: (ids, old) => { const r = { ...(old || {}) }; for (const id of ids) r[id] = { n: room.nameOf(id), a: room.avOf(id) }; return r; },
       left: () => Math.max(0, (P.state.endAt || 0) - NG.now()),
       over: (s, grace = 600) => NG.now() > s.endAt + grace,     // 늦게 도착하는 기록을 잠깐 기다림

@@ -22,7 +22,7 @@
   .word .box.filled::after { display: none; }
   @keyframes blink { 0%,100% { opacity: .2; transform: scale(.8); } 50% { opacity: .55; transform: scale(1); } }
   @keyframes flip { 0% { transform: rotateX(90deg); opacity: 0; } 60% { transform: rotateX(-15deg); opacity: 1; } 100% { transform: rotateX(0); } }
-  .word .meta { font-size: 11px; color: var(--muted); font-weight: 700; letter-spacing: 0; margin-left: 6px; padding: 4px 8px; background: var(--panel2); }
+  .word .meta { font-size: 12px; color: var(--muted); font-weight: 700; letter-spacing: 0; margin-left: 6px; padding: 4px 8px; background: var(--panel2); }
   @media (max-width: 760px) {
     .word .box { width: 30px; height: 38px; font-size: 18px; } .word { gap: 9px; }
     /* 힌트 칸은 항상 자기 줄을 차지 → 힌트가 나타나도 상단바 높이가 안 바뀜 */
@@ -56,8 +56,12 @@
   .pick button small { font-size: 12px; font-weight: 700; }
   .lv0 small { color: var(--mint); } .lv1 small { color: var(--yellow); } .lv2 small { color: var(--pink); }
   @media (max-width: 760px) {
-    .pick { gap: 10px; margin-top: 4px; } .pick button { padding: 8px 6px; font-size: 14px; gap: 1px; min-height: 0; } .pick button small { font-size: 10px; }
+    .pick { gap: 10px; margin-top: 4px; } .pick button { padding: 8px 6px; font-size: 14px; gap: 1px; min-height: 0; } .pick button small { font-size: 12px; }
   }
+  .banner h2, .banner p { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 8px; }
+  .banner p .pick { width: 100%; }
+  .banner .pxi, .tools .pxi { margin: 0; }
+  .tools button { display: inline-flex; align-items: center; gap: 6px; }
 </style>
 </head>
 <body>
@@ -71,7 +75,7 @@
   <span class="grow"></span>
   <span class="status" id="status"></span>
   <span class="pill" id="langBadge"></span>
-  <span class="pill hidden" id="timeSet">⏱ <select id="timeSel" autocomplete="off"><option value="60">1:00</option><option value="120" selected>2:00</option><option value="180">3:00</option></select></span>
+  <span class="pill hidden" id="timeSet"><i data-ic="timer" data-size="16"></i><select id="timeSel" autocomplete="off"><option value="60">1:00</option><option value="120" selected>2:00</option><option value="180">3:00</option></select></span>
   <button class="btn-main hidden" id="startBtn" style="padding:8px 16px;font-size:16px"></button>
   <button class="btn-danger hidden" id="stopBtn" style="padding:8px 12px;font-size:13px"></button>
   <button class="btn-ghost" id="leaveBtn" style="padding:8px 12px;font-size:13px" data-t="leave"></button>
@@ -99,11 +103,11 @@
 (() => {
   if (!NG.requireLogin()) return;
   NG.addT({
-    ko: { round: (r, t, d) => `${r}/${t} 라운드 · ✏️ ${d}`, picking: '제시어 고르는 중…', answerTag: '정답!', drawing: '✏️ 그리는 중',
+    ko: { round: (r, t, d) => `${r}/${t} 라운드 · ✏️ ${d}`, picking: '제시어 고르는 중…', answerTag: '정답!', drawing: '그리는 중',
       pickTitle: '✏️ 그릴 제시어를 고르세요!', pickNote: (s) => `${s}초 안에 고르지 않으면 첫 번째로 자동 선택돼요`, pickingBy: (d) => `✏️ ${d}님이 제시어를 고르는 중…`, pleaseWait: '잠시만 기다려 주세요!',
       correctBy: (n) => `🎉 ${n}님 정답!`, timeUp: '⏰ 시간 초과!', turn: (r, n) => `── ${r}라운드: ${n}님 차례 ──`, close: '(아깝다!)', noHint: '그리는 사람은 정답을 말할 수 없어요 🤫',
       phNoHint: '그리는 중엔 힌트 금지!', phAnswer: '정답 입력 · 채팅', clear: '🧹 전체 지우기', chars: (n) => `${n}글자`, levels: ['쉬움', '보통', '어려움'] },
-    ja: { round: (r, t, d) => `${r}/${t} ラウンド · ✏️ ${d}`, picking: 'お題を選んでいます…', answerTag: '正解！', drawing: '✏️ 描き中',
+    ja: { round: (r, t, d) => `${r}/${t} ラウンド · ✏️ ${d}`, picking: 'お題を選んでいます…', answerTag: '正解！', drawing: '描き中',
       pickTitle: '✏️ 描くお題を選んでください！', pickNote: (s) => `${s}秒以内に選ばないと最初のお題が自動で選ばれます`, pickingBy: (d) => `✏️ ${d}さんがお題を選んでいます…`, pleaseWait: '少々お待ちください！',
       correctBy: (n) => `🎉 ${n}さん正解！`, timeUp: '⏰ 時間切れ！', turn: (r, n) => `── ラウンド${r}: ${n}さんの番 ──`, close: '(おしい！)', noHint: '描く人は答えを言えません 🤫',
       phNoHint: '描いている間はヒント禁止！', phAnswer: '回答を入力・チャット', clear: '🧹 全部消す', chars: (n) => `${n}文字`, levels: ['かんたん', 'ふつう', 'むずかしい'] },
@@ -269,7 +273,7 @@
     const w = $('tools'); w.innerHTML = ''; if (!canDraw()) return;
     for (const c of COLORS) { const b = NG.el('div', 'swatch' + (c === color ? ' on' : '')); b.style.background = c; b.addEventListener('click', () => { color = c; renderTools(); }); w.appendChild(b); }
     for (const s of SIZES) { const b = NG.el('div', 'size' + (s === size ? ' on' : '')); const i = NG.el('i'); i.style.width = i.style.height = (s + 2) + 'px'; b.appendChild(i); b.addEventListener('click', () => { size = s; renderTools(); }); w.appendChild(b); }
-    const clr = NG.el('button', 'btn-ghost', t('clear')); clr.addEventListener('click', () => { clearBoard(); room.ref.child('strokes').remove().catch(() => {}); }); w.appendChild(clr);
+    const clr = NG.rich(NG.el('button', 'btn-ghost'), t('clear')); clr.addEventListener('click', () => { clearBoard(); room.ref.child('strokes').remove().catch(() => {}); }); w.appendChild(clr);
   }
 
   // ───── 화면
@@ -277,15 +281,15 @@
     const act = room.active(); const amPlayer = act.some(p => p.id === NG.me.uid);
     NG.renderPlayers(room, $('players'), { tagOf: (id) => state.drawer === id && state.phase !== 'lobby' ? t('drawing') : null, scoreOf: (id) => t('pts', (state.scores || {})[id] || 0), hl: (id) => state.drawer === id && state.phase === 'draw' });
     $('pcount').textContent = `${act.length}/${room.maxPlayers}`;
-    $('langBadge').textContent = t('roomLang', state.lang || NG.ui);
+    NG.rich($('langBadge'), t('roomLang', state.lang || NG.ui));
     const drawerName = state.drawer ? room.nameOf(state.drawer) : ''; const timerEl = $('timer'), wordEl = $('word');
     timerEl.classList.remove('hot');
     if (state.phase === 'lobby') { $('roundPill').textContent = t('lobby'); timerEl.textContent = '--'; wordEl.textContent = ''; }
     else if (state.phase === 'end') { $('roundPill').textContent = t('end'); timerEl.textContent = '--'; wordEl.textContent = ''; }
-    else if (state.phase === 'pick') { $('roundPill').textContent = t('round', state.round + 1, state.totalRounds, drawerName); timerEl.textContent = `⏱ ${state.timeLeft}`; wordEl.className = 'word'; wordEl.textContent = t('picking'); }
+    else if (state.phase === 'pick') { NG.rich($('roundPill'), t('round', state.round + 1, state.totalRounds, drawerName)); NG.rich(timerEl, `⏱ ${state.timeLeft}`); wordEl.className = 'word'; wordEl.textContent = t('picking'); }
     else {
-      $('roundPill').textContent = t('round', state.round + 1, state.totalRounds, drawerName);
-      timerEl.textContent = state.phase === 'draw' ? `⏱ ${NG.fmtTime(state.timeLeft)}` : t('answerTag');
+      NG.rich($('roundPill'), t('round', state.round + 1, state.totalRounds, drawerName));
+      timerEl.classList.remove('x'); NG.rich(timerEl, state.phase === 'draw' ? `⏱ ${NG.fmtTime(state.timeLeft)}` : t('answerTag'));
       timerEl.classList.toggle('hot', state.phase === 'draw' && state.timeLeft <= 10);
       const len = [...norm(state.lang === 'ja' ? (state.reading || state.word) : state.word)].length;
       if (amDrawer() || state.phase === 'reveal') { wordEl.className = 'word secret'; wordEl.textContent = shownWord(); }
@@ -297,20 +301,20 @@
       const pk = amDrawer() ? state.round + '|' + state.candidates.map(c => c.word).join() : '';
       if (pk && render._pk === pk && $('pickNote')) $('pickNote').textContent = t('pickNote', state.timeLeft);   // 버튼은 그대로 두고 남은 시간만 갱신
       else if (amDrawer()) {
-        h2.textContent = t('pickTitle'); bt.innerHTML = ''; const wrap = NG.el('div', 'pick');
+        NG.rich(h2, t('pickTitle'), 24); bt.innerHTML = ''; const wrap = NG.el('div', 'pick');
         (state.candidates || []).forEach((c, i) => {
           const b = NG.el('button', 'lv' + c.level); b.appendChild(NG.el('span', '', c.reading && norm(c.reading) !== norm(c.word) ? `${c.word}（${c.reading}）` : c.word));
           b.appendChild(NG.el('small', '', `${lvName(c.level)} · ${catName(c.category)} · ${t('pts', LEVEL_PTS[c.level])}`));
           b.addEventListener('click', () => room.ref.child('pick').set({ by: NG.me.uid, round: state.round, idx: i }).catch(() => {})); wrap.appendChild(b);
         });
         bt.appendChild(wrap); const note = NG.el('div', 'muted', t('pickNote', state.timeLeft)); note.id = 'pickNote'; render._pk = pk; note.style.cssText = 'margin-top:10px;font-size:13px'; bt.appendChild(note);
-      } else { h2.textContent = t('pickingBy', drawerName); bt.textContent = t('pleaseWait'); }
+      } else { NG.rich(h2, t('pickingBy', drawerName), 24); bt.textContent = t('pleaseWait'); }
     }
     else if (state.phase === 'draw') banner.classList.add('hidden');
-    else if (state.phase === 'reveal') { h2.textContent = state.winner ? t('correctBy', room.nameOf(state.winner)) : t('timeUp'); bt.innerHTML = ''; bt.appendChild(NG.el('div', 'big', shownWord())); }
+    else if (state.phase === 'reveal') { NG.rich(h2, state.winner ? t('correctBy', room.nameOf(state.winner)) : t('timeUp'), 24); bt.innerHTML = ''; bt.appendChild(NG.el('div', 'big', shownWord())); }
     else if (state.phase === 'end') {
       const ranked = act.map(p => [room.nameOf(p.id), (state.scores || {})[p.id] || 0]).sort((a, b) => b[1] - a[1]);
-      h2.textContent = t('winner', ranked[0] ? ranked[0][0] : '-'); bt.textContent = ranked.map((r, i) => `${t('ranks')[i] || (i + 1)} ${r[0]} ${t('pts', r[1])}`).join('  ·  ');
+      NG.rich(h2, t('winner', ranked[0] ? ranked[0][0] : '-'), 24); NG.rich(bt, ranked.map((r, i) => `${t('ranks')[i] || (i + 1)} ${r[0]} ${t('pts', r[1])}`).join('   '), 16);
     }
     const inLobby = state.phase === 'lobby' || state.phase === 'end';
     $('startBtn').classList.toggle('hidden', !(room.isHost && inLobby && act.length >= 2)); $('startBtn').textContent = state.phase === 'end' ? t('again') : t('start');

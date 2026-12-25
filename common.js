@@ -253,7 +253,7 @@
     ] },
   ];
   const ICONS = {
-    scale: ['.......kk.......', '......kyyk......', '.kkkkkkyykkkkkk.', '.kyyyyyyyyyyyyk.', '.kkkkkkyykkkkkk.', '..kk..kyyk..kk..', '.k..k.kyyk.k..k.', '.k..k.kyyk.k..k.', 'kkkkkkkyykkkkkkk', 'kggggkkyykkooook', '.kkkk.kyyk.kkkk.', '......kyyk......', '......kyyk......', '....kkyyyykk....', '...kyyyyyyyyk...', '...kkkkkkkkkk...'],
+    scale: ['.......kk.......', '......kyyk......', '.kkkkkkyykkkkkk.', '.kyyyyyyyyyyyyk.', '.kkkkkkyykkkkkk.', '..kk..kyyk..kk..', '.k..k.kyyk.k..k.', '.k..k.kyyk.k..k.', 'kkkkkkkyykkkkkkk', 'kggggkkyykkmmmmk', '.kkkk.kyyk.kkkk.', '......kyyk......', '......kyyk......', '....kkyyyykk....', '...kyyyyyyyyk...', '...kkkkkkkkkk...'],
     nose: ['................', '...kkkkkk.......', '..knnnnnnk......', '.knnnnnnnnk.....', '.knffffffnk.....', 'kffffffffffk....', 'kfffkffkfffk....', 'kfffkffkfffkkkkk', 'kfffffffffffffok', 'kfffffffffffffok', 'kfppfffffppkkkkk', 'kffffkkkfffk....', '.kffffffffk.....', '..kkkkkkkk......', '.kggggggggk.....', '.kkkkkkkkkk.....'],
     watch: ['......kkkk......', '......kyyk......', '.......kk.......', '.....kkkkkk.....', '...kkggggggkk...', '..kggwwwwwwggk..', '..kgwwwwkwwwgk..', '.kggwwwwkwwwggk.', '.kgwwwwwkwwwwgk.', '.kgwwwwwkkkkwgk.', '.kgwwwwwwwwwwgk.', '.kggwwwwwwwwggk.', '..kgwwwwwwwwgk..', '..kggwwwwwwggk..', '...kkggggggkk...', '.....kkkkkk.....'],
     pad: ['..kkkkkkkkkkkk..', '.kllllllllllllk.', 'klvvwvvvvvvyvvvk', 'kvvwwwvvvvvpvmvk', 'kvvvwvvvvvvvgvvk', 'kvvvvvvvvvvvvvvk', 'kvvvvkkkkkkvvvvk', 'kvvvk......kvvvk', '.kkk........kkk.'],
@@ -280,9 +280,19 @@
     grid: ['kkkkkkkkkkkkkkkk', 'kmmmmkmmmmkwwwwk', 'kmmmmkmmmmkwwwwk', 'kmmmmkmmmmkwwwwk', 'kmmmmkmmmmkwwwwk', 'kkkkkkkkkkkkkkkk', 'kwwwwkyyyykwwwwk', 'kwwwwkyyyykwwwwk', 'kwwwwkyyyykwwwwk', 'kwwwwkyyyykwwwwk', 'kkkkkkkkkkkkkkkk', 'kwwwwkwwwwkwwwwk', 'kwwwwkwwwwkwwwwk', 'kwwwwkwwwwkwwwwk', 'kwwwwkwwwwkwwwwk', 'kkkkkkkkkkkkkkkk'],
     who: ['.....kkkkkk.....', '.....kwkkwk.....', '.....kwwwkk.....', '.....kwwkwk.....', '.....kwwwwk.....', '.....kwwkwk.....', '.....kwwwwk.....', '..kkkkkkkkkkkk..', '.kvvvvkkkkvvvvk.', '.kvlvvvvvvvvvvk.', '.kvlvvvvvvvvvvk.', '.kvvvvvppvvvvvk.', '.kvvvvppppvvvvk.', '.kvvvvvppvvvvvk.', '.kddddddddddddk.', '..kkkkkkkkkkkk..'],
     star: ['....kk....', '...kyyk...', 'kkkkyykkkk', 'kyyyyyyyyk', '.kyyyyyyk.', '..kyyyyk..', '.kyykkyyk.', '.kkk..kkk.'],
+    timer: ['.....kkkkkk.....', '.....kssssk.....', '......kssk......', '....kkkkkkkk....', '..kkwwwwwwwwkk..', '.kwwwwwkkwwwwwk.', '.kwwwwwkkwwwwwk.', 'kwwwwwwkkwwwwwwk', 'kwwwwwwkkwwwwwwk', 'kwwwwwwkkrrwwwwk', 'kwwwwwwwwrrrwwwk', 'kwwwwwwwwwwwwwwk', '.kwwwwwwwwwwwwk.', '.kswwwwwwwwwwsk.', '..kksssssssskk..', '....kkkkkkkk....'],
+    pencil: ['............kk..', '...........kppk.', '..........kspppk', '.........kysspk.', '........kyyysk..', '.......kyyyok...', '......kyyyok....', '.....kyyyok.....', '....kyyyok......', '...kyyyok.......', '..kfyyok........', '..kffok.........', '.kkffk..........', '.kkkk...........', '.kk.............', '................'],
+    broom: ['............kkk.', '...........kbbk.', '..........kbbk..', '.........kbbk...', '........kbbk....', '.......kbbk.....', '....kkkbbk......', '...krrrkk.......', '..kyrrrrk.......', '.kyyyrrrk.......', 'kyyoyyrk........', 'kyoyyoyk........', 'kyyyoyyk........', '.kyoyyk.........', '..kkkk..........', '................'],
+    party: ['................', '..p.......y..m..', '......g.........', '.........p...y..', '....kk..........', '...kyyk...m..g..', '...kyyyk........', '..kppyyyk....p..', '..kyppyyyk......', '..kyyppyyyk.....', '.kppyyppyyyk....', '.kyppyyppkk.....', '.kyyppkkk.......', 'kppkkk..........', 'kkk.............', '................'],
+    cross: ['................', '..kkk......kkk..', '.krrrk....krrrk.', '.krrrrk..krrrrk.', '.kkrrrrkkrrrrkk.', '...krrrrrrrrk...', '....krrrrrrk....', '.....krrrrk.....', '.....krrrrk.....', '....krrrrrrk....', '...krrrrrrrrk...', '.kkrrrrkkrrrrkk.', '.krrrrk..krrrrk.', '.krrrk....krrrk.', '..kkk......kkk..', '................'],
+    medal1: ['..kkk......kkk..', '..kggk....kggk..', '...kggk..kggk...', '....kggkkggk....', '.....kkkkkk.....', '....kyyyyyyk....', '...kywyyyyyyk...', '..kyyyykkyyyyk..', '..kyyykkkyyyyk..', '..kyyyykkyyyyk..', '..kyyyykkyyyok..', '..kyyyykkyyyok..', '...kyykkkkyok...', '....kyyyyook....', '.....kkkkkk.....', '................'],
+    medal2: ['..kkk......kkk..', '..kggk....kggk..', '...kggk..kggk...', '....kggkkggk....', '.....kkkkkk.....', '....kcccccck....', '...kcwcccccck...', '..kccckkkcccck..', '..kcckcckkccck..', '..kcccccckkcck..', '..kccccckkcsck..', '..kccckkkccsck..', '...kcckkkkcsk...', '....kccccssk....', '.....kkkkkk.....', '................'],
+    medal3: ['..kkk......kkk..', '..kggk....kggk..', '...kggk..kggk...', '....kggkkggk....', '.....kkkkkk.....', '....knnnnnnk....', '...knfnnnnnnk...', '..knnkkkknnnnk..', '..knnnnnkknnnk..', '..knnnkkknnnnk..', '..knnnnnkknnbk..', '..knnnnnkknnbk..', '...knkkkknnbk...', '....knnnnbbk....', '.....kkkkkk.....', '................'],
+    flagko: ['................', 'kkkkkkkkkkkkkkkk', 'kwwwwwwwwwwwwwwk', 'kwxxwwwwwwwwxxwk', 'kwxxwwrrrrwwxxwk', 'kwwwwrrrrrrwwwwk', 'kwwwwrrrrrrwwwwk', 'kwwwwrrzzrrwwwwk', 'kwwwwzzzzzzwwwwk', 'kwwwwzzzzzzwwwwk', 'kwxxwwzzzzwwxxwk', 'kwxxwwwwwwwwxxwk', 'kwwwwwwwwwwwwwwk', 'kkkkkkkkkkkkkkkk', '................', '................'],
+    flagja: ['................', 'kkkkkkkkkkkkkkkk', 'kwwwwwwwwwwwwwwk', 'kwwwwwwwwwwwwwwk', 'kwwwwwrrrrwwwwwk', 'kwwwwrrrrrrwwwwk', 'kwwwwrrrrrrwwwwk', 'kwwwwrrrrrrwwwwk', 'kwwwwrrrrrrwwwwk', 'kwwwwrrrrrrwwwwk', 'kwwwwwrrrrwwwwwk', 'kwwwwwwwwwwwwwwk', 'kwwwwwwwwwwwwwwk', 'kkkkkkkkkkkkkkkk', '................', '................'],
     back: ['...kk.....', '..kwk.....', '.kwwkkkkk.', 'kwwwwwwwwk', '.kwwkkkkk.', '..kwk.....', '...kk.....'],
   };
-  const ICON_PAL = {'k': '#2a1f3d', 'w': '#ffffff', 'y': '#ffd23f', 'p': '#ff4d8d', 'm': '#2ee6a6', 'g': '#4d8dff', 'v': '#a46bff', 'l': '#c9a8ff', 'o': '#ff9f3a', 'r': '#e2506e', 's': '#8e94a8', 'd': '#5a4a7a', 'b': '#9b6a3f', 'n': '#c8955f', 'x': '#07050e', 'f': '#ffd9b0', 'q': '#fff1a8', 'a': '#b83a58'};
+  const ICON_PAL = {'k': '#2a1f3d', 'w': '#ffffff', 'y': '#ffd23f', 'p': '#ff4d8d', 'm': '#2ee6a6', 'g': '#4d8dff', 'v': '#a46bff', 'l': '#c9a8ff', 'o': '#ff9f3a', 'r': '#e2506e', 's': '#8e94a8', 'd': '#5a4a7a', 'b': '#9b6a3f', 'n': '#c8955f', 'x': '#07050e', 'f': '#ffd9b0', 'q': '#fff1a8', 'a': '#b83a58', 'c': '#cfd3e6', 'z': '#2f4fa8'};
   const AV_COMMON = {'k': '#2a1f3d', 'e': '#1d1433', 'w': '#ffffff', 'p': '#ff8fb1', 'm': '#e2506e'};
   NG.AV = AV;
   const pxSVG = (rows, col, size, h) => {
@@ -294,6 +304,34 @@
   NG.avatarSVG = (i, size = 32) => {
     const a = AV[(+i || 0) % AV.length];
     return `<span class="px" style="width:${size}px;height:${size}px">${pxSVG(a.rows, { ...AV_COMMON, a: a.a, b: a.b, c: a.c }, size, size)}</span>`;
+  };
+  // 표정 있는 캐릭터 (결과 화면용): mood = 'happy' | 'normal' | 'sad'. 16×16 그림에서 눈·입 칸만 바꾼다
+  NG.moodSVG = (i, size, mood) => {
+    const a = AV[(+i || 0) % AV.length], g = a.rows.map(r => r.split('')), put = (l) => l.forEach(([x, y, c]) => { g[y][x] = c; });
+    const both = (l) => put(l.flatMap(([x, y, c]) => [[x, y, c], [15 - x, y, c]]));
+    if (mood !== 'normal') {
+      if (a.id === 'frog') both([[2, 2, 'a'], [3, 2, 'a'], [4, 2, 'a'], [2, 3, 'a'], [3, 3, 'a'], [4, 3, 'a'], ...(mood === 'happy' ? [[3, 2, 'e'], [2, 3, 'e'], [4, 3, 'e']] : [[2, 3, 'e'], [3, 3, 'e'], [4, 3, 'e']])]);
+      else {
+        const skin = 'a', ink = 'e';
+        if (a.id === 'panda') both([[2, 8, 'b'], [3, 8, 'b'], [4, 8, 'b'], [2, 9, 'b'], [3, 9, 'b'], [4, 9, 'b'], [2, 10, 'b'], [3, 10, 'b'], [4, 10, 'b']]);
+        else both([[3, 8, skin], [4, 8, skin], [3, 9, skin], [4, 9, skin], [3, 10, skin], [4, 10, skin]]);
+        if (a.id === 'panda') both(mood === 'happy' ? [[3, 8, 'w'], [2, 9, 'w'], [4, 9, 'w']] : [[2, 9, 'w'], [3, 9, 'w'], [4, 9, 'w']]);
+        else both(mood === 'happy' ? [[3, 9, ink], [2, 10, ink], [4, 10, ink]] : [[2, 10, ink], [3, 10, ink], [4, 10, ink]]);
+      }
+      if (a.id === 'chick') { if (mood === 'happy') put([[6, 12, 'b'], [9, 12, 'b'], [7, 12, 'm'], [8, 12, 'm'], [7, 13, 'b'], [8, 13, 'b']]); }
+      else if (a.id === 'frog') { if (mood === 'happy') for (let x = 5; x < 11; x++) put([[x, 13, 'm']]); else put([[3, 11, 'a'], [12, 11, 'a'], [3, 13, 'k'], [12, 13, 'k']]); }
+      else if (mood === 'happy') put([[6, 11, 'm'], [7, 11, 'm'], [8, 11, 'm'], [9, 11, 'm'], [7, 12, 'm'], [8, 12, 'm']]);
+      else put([[7, 11, a.id === 'dog' ? 'k' : a.id === 'bear' ? 'b' : 'a'], [8, 11, a.id === 'dog' ? 'k' : a.id === 'bear' ? 'b' : 'a'], [7, 12, 'm'], [8, 12, 'm'], [6, 13, 'm'], [9, 13, 'm']]);
+    }
+    return `<span class="px" style="width:${size}px;height:${size}px">${pxSVG(g.map(r => r.join('')), { ...AV_COMMON, a: a.a, b: a.b, c: a.c }, size, size)}</span>`;
+  };
+  // 게임 문구 속 이모지를 픽셀 아이콘으로 바꿔서 넣는다 (친구가 쓴 채팅에는 쓰지 않음)
+  const EMO = { '⏱': 'timer', '⏰': 'timer', '✏️': 'pencil', '🧹': 'broom', '🎉': 'party', '❌': 'cross', '🏆': 'trophy', '🥇': 'medal1', '🥈': 'medal2', '🥉': 'medal3', '🇰🇷': 'flagko', '🇯🇵': 'flagja', '🌐': 'globe', };
+  const EMO_RE = new RegExp(Object.keys(EMO).join('|') + '|👋|🤫|😏|😢', 'gu');
+  NG.rich = (el, text, size = 16) => {
+    el.textContent = ''; let last = 0; const s = String(text);
+    for (const m of s.matchAll(EMO_RE)) { const before = s.slice(last, m.index).trim(); if (before) el.appendChild(NG.el('span', '', before)); if (EMO[m[0]]) el.insertAdjacentHTML('beforeend', NG.icon(EMO[m[0]], size)); last = m.index + m[0].length; }
+    const rest = s.slice(last).trim(); if (rest) el.appendChild(NG.el('span', '', rest)); return el;
   };
   // 픽셀 아이콘: NG.icon('trophy', 18). HTML에서는 <i data-ic="trophy"></i> → applyText가 채움
   NG.icon = (name, size = 18) => ICONS[name] ? `<span class="pxi">${pxSVG(ICONS[name], ICON_PAL, size)}</span>` : '';
@@ -545,7 +583,7 @@
     const log = document.getElementById('log'); if (!log) return;
     const d = NG.el('div', 'msg ' + (kind || ''));
     if (name) d.appendChild(NG.el('b', '', name));
-    d.appendChild(document.createTextNode(text));
+    if (name) d.appendChild(document.createTextNode(text)); else { NG.rich(d, text, 14); d.querySelectorAll('span:not(.pxi)').forEach(x => { x.style.verticalAlign = 'middle'; }); }
     log.appendChild(d); log.scrollTop = log.scrollHeight;
     while (log.children.length > 200) log.removeChild(log.firstChild);
     const q = document.getElementById('qlog'); if (q) { q.appendChild(d.cloneNode(true)); while (q.children.length > 2) q.removeChild(q.firstChild); }
@@ -553,7 +591,7 @@
   // 화면 위쪽에 잠깐 뜨는 알림 (채팅창이 없는 게임에서도 보이게)
   NG.toast = (text, ms) => {
     let d = document.getElementById('ngToast'); if (d) d.remove();
-    d = NG.el('div', 'ng-toast pxb', text); d.id = 'ngToast'; document.body.appendChild(d);
+    d = NG.rich(NG.el('div', 'ng-toast pxb'), text); d.id = 'ngToast'; document.body.appendChild(d);
     setTimeout(() => { if (d.parentNode) d.remove(); }, ms || 3500);
   };
   // 멀티 게임 공통: 방장의 '게임 중단' 버튼 (두 번 눌러 확인) + 모두에게 중단 알림. 새 멀티 게임도 반드시 이걸 쓴다.

@@ -16,6 +16,7 @@
   .head { position: sticky; top: 0; z-index: 6; background: inherit; background-color: var(--bg); padding-bottom: 12px; transition: background-color 1.2s; }
   body.night .head, body.night .acts { background-color: #07060f; }
   .head .top { position: static; gap: 6px; }
+  @media (max-width: 760px) { .head .top .logo-t { display: none; } }
   .top h1 { font-size: 15px; }
   .top button { min-height: 36px; padding: 6px 10px; font-size: 12px; margin: 0; display: inline-flex; align-items: center; }
   .top button .pxi { margin: 0; }
@@ -24,7 +25,7 @@
   #pin { margin-top: 15px; }
   .wrap { flex: 1; display: flex; flex-direction: column; gap: 18px; padding-top: 6px; padding-bottom: 14px; }
   .qcard { text-align: center; padding: 14px; display: flex; flex-direction: column; gap: 8px; align-items: center; }
-  .qcard .lbl { font-size: 11px; color: var(--muted); font-weight: 700; display: flex; gap: 6px; align-items: center; flex-wrap: wrap; justify-content: center; }
+  .qcard .lbl { font-size: 12px; color: var(--muted); font-weight: 700; display: flex; gap: 6px; align-items: center; flex-wrap: wrap; justify-content: center; }
   .qcard .q { font-size: clamp(18px, 5.4vw, 24px); font-weight: 700; color: var(--yellow); line-height: 1.45; word-break: keep-all; text-shadow: 2px 2px 0 var(--ink); }
   .qcard .sub { font-size: 12px; color: var(--muted); line-height: 1.7; word-break: keep-all; }
   .qcard .ann { font-size: 15px; font-weight: 700; line-height: 1.6; color: var(--text); word-break: keep-all; animation: pop .35s steps(4) both; }
@@ -41,7 +42,7 @@
   .pc { position: relative; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 8px 4px 6px; background: var(--panel); min-height: 0; margin: 0; font-size: 12px; --dc: var(--ink); --dp: 4px; }
   button.pc { --in: 0 0 0 0 transparent; --bc: var(--line); }
   .pc .nm { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; color: var(--text); font-size: 12px; }
-  .pc .rl { font-size: 10px; padding: 1px 5px; background: var(--ink); color: var(--muted); font-weight: 700; max-width: 100%; overflow: hidden; white-space: nowrap; }
+  .pc .rl { font-size: 12px; padding: 1px 5px; background: var(--ink); color: var(--muted); font-weight: 700; max-width: 100%; overflow: hidden; white-space: nowrap; }
   .pc .rl.maf { background: var(--pink); color: #fff; } .pc .rl.cit { background: #123d33; color: var(--mint); } .pc .rl.me { background: var(--purple); color: #fff; } .pc .rl.jok { background: var(--yellow); color: #1a1426; }
   .pc.dead { opacity: .4; } .pc.dead .px { filter: grayscale(1); }
   .pc.sel { background: #3b3160; --bc: var(--yellow); }
@@ -50,26 +51,26 @@
   .pc:disabled { opacity: 1; cursor: default; } .pc.dead:disabled { opacity: .4; }
   .pc .mk { position: absolute; top: -6px; right: -4px; display: flex; gap: 1px; }
   .pc .mk .px { box-shadow: 0 0 0 2px var(--pink); background: var(--ink); }
-  .pc .vt { position: absolute; top: -7px; left: -4px; font-size: 10px; font-weight: 700; background: var(--yellow); color: #1a1426; padding: 1px 5px; }
+  .pc .vt { position: absolute; top: -7px; left: -4px; font-size: 12px; font-weight: 700; background: var(--yellow); color: #1a1426; padding: 1px 5px; }
   /* 설정 */
   .setbox { display: flex; flex-direction: column; gap: 14px; padding: 14px; }
   .setbox h4 { font-size: 12px; color: var(--muted); }
   .srow { display: flex; align-items: center; gap: 10px; justify-content: space-between; font-size: 14px; font-weight: 700; }
-  .srow small { display: block; font-size: 10px; color: var(--muted); font-weight: 400; margin-top: 2px; line-height: 1.4; }
+  .srow small { display: block; font-size: 12px; color: var(--muted); font-weight: 400; margin-top: 2px; line-height: 1.4; }
   .step { display: flex; align-items: center; gap: 10px; }
   .step button, .sw, .seg button { min-height: 36px; padding: 4px 12px; font-size: 13px; margin: 0; }
   .step b { min-width: 22px; text-align: center; font-size: 16px; }
   .sw { min-width: 58px; background: var(--ink); color: var(--muted); } .sw.on { background: var(--mint); color: #0b2a20; }
   .seg { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; } .seg button.on { background: var(--yellow); color: #1a1426; }
-  .roles { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 10px; padding: 3px; }
+  .roles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 10px; padding: 3px; }
   .roles button { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 8px 10px; text-align: left; font-size: 13px; min-height: 0; margin: 0; background: var(--ink); color: var(--muted); }
-  .roles button small { font-size: 10px; font-weight: 400; line-height: 1.4; word-break: keep-all; }
+  .roles button small { overflow-wrap: anywhere; font-size: 12px; font-weight: 400; line-height: 1.4; word-break: keep-all; }
   .roles button.on { background: #2f2752; color: var(--text); --bc: var(--mint); }
   .sum { font-size: 12px; line-height: 1.7; color: var(--text); word-break: keep-all; }
   .warnline { font-size: 12px; color: #ff9fb0; line-height: 1.6; }
   .res { width: 100%; display: flex; flex-direction: column; gap: 6px; text-align: left; }
   .res div { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; font-size: 12px; padding: 5px 8px; background: var(--panel2); align-items: center; }
-  .res div b { color: var(--yellow); } .res div small { color: var(--muted); font-size: 10px; display: block; grid-column: 1 / -1; word-break: keep-all; }
+  .res div b { color: var(--yellow); } .res div small { color: var(--muted); font-size: 12px; display: block; grid-column: 1 / -1; word-break: keep-all; }
   .chatc { padding: 12px; } .chatc h3 { margin-bottom: 8px; } .chatc .log { height: 140px; flex: none; }
   .msg.maf { background: #3a1626; --bc: var(--pink); color: #ffb3c4; }
   .acts { position: sticky; bottom: 0; z-index: 5; background-color: var(--bg); padding-top: 10px; padding-bottom: calc(12px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 12px; transition: background-color 1.2s; }
@@ -401,7 +402,7 @@
     const lover = r === 'lover' ? arr(state.lovers).filter(id => id !== me()).map(id => room.nameOf(id)) : [];
     $('roleBox').innerHTML = `<div class="lbl" style="font-size:12px;color:var(--muted)">${t('roleTitle')}</div>${person(me(), 64)}<div class="rolename${MAF_TEAM.includes(r) ? ' maf' : ''}">${rn(r)}</div><div class="pill">${t(team)}</div><p style="font-size:13px;line-height:1.7;word-break:keep-all">${RD[L()][r]}</p>`
       + (mates.length ? `<div class="priv" style="font-size:12px;color:var(--pink);font-weight:700">${esc(t('mates', mates.join(', ')))}</div>` : '') + (lover.length ? `<div style="font-size:12px;color:var(--mint);font-weight:700">${esc(t('loverIs', lover.join(', ')))}</div>` : '')
-      + `<div style="font-size:11px;color:var(--muted);line-height:1.6">${state.phase === 'role' ? t('roleSoon', state.timeLeft) + '<br>' : ''}${t('hideTip')}</div>`;
+      + `<div style="font-size:12px;color:var(--muted);line-height:1.6">${state.phase === 'role' ? t('roleSoon', state.timeLeft) + '<br>' : ''}${t('hideTip')}</div>`;
   }
   function timerHTML(total) { return `<div class="tbar${state.timeLeft <= Math.min(10, total / 4) ? ' hot' : ''}" id="tbar" data-total="${total}"><i id="tfill" style="width:${Math.max(0, Math.min(100, (state.timeLeft - 1) / Math.max(1, total - 1) * 100))}%"></i></div>`; }
 
@@ -421,7 +422,7 @@
     const specLine = () => !playing ? `<div class="sub">${t('spec')}</div>` : !aliveMe ? `<div class="sub">${t('deadSpec')}</div>` : '';
 
     // ── 위쪽 카드
-    if (ph === 'lobby') draw('pin', ['l', list.length, JSON.stringify(c), NG.ui].join('|'), (el) => { el.innerHTML = `<div class="card qcard"><div class="big-ic">${NG.icon('mafia', 64)}</div><div class="q">${t('waitTitle')}</div><div class="sub">${t('waitText', code)}</div><div class="lbl">${NG.icon('people', 12)} ${t('players', list.length)}</div><div class="sum"><b style="color:var(--muted);font-size:11px">${t('sumT')}</b><br>${esc(cfgSum(c, Math.max(n, cfgCount(c))))}</div></div>`; });
+    if (ph === 'lobby') draw('pin', ['l', list.length, JSON.stringify(c), NG.ui].join('|'), (el) => { el.innerHTML = `<div class="card qcard"><div class="big-ic">${NG.icon('mafia', 64)}</div><div class="q">${t('waitTitle')}</div><div class="sub">${t('waitText', code)}</div><div class="lbl">${NG.icon('people', 12)} ${t('players', list.length)}</div><div class="sum"><b style="color:var(--muted);font-size:12px">${t('sumT')}</b><br>${esc(cfgSum(c, Math.max(n, cfgCount(c))))}</div></div>`; });
     else if (ph === 'role') draw('pin', ['r', st.gid].join('|'), (el) => { el.innerHTML = `<div class="card qcard"><div class="big-ic">${NG.icon('moon', 44)}</div><div class="q">${t('roleTitle')}…</div><div class="sub">${esc(cfgSum(c, order().length))}</div></div>`; });
     else if (ph === 'day') draw('pin', ['d', dkey(), infoText(), aliveMe].join('|'), (el) => { el.innerHTML = `<div class="card qcard"><div class="lbl">${t('dayT', st.day)} · <span id="tleft">${NG.fmtTime(st.timeLeft)}</span></div>${timerHTML(sec(c.talk))}<div class="q">${t('daySub')}</div>${privLine()}${specLine()}</div>`; });
     else if (ph === 'vote') draw('pin', ['v', dkey(), aliveMe].join('|'), (el) => { el.innerHTML = `<div class="card qcard"><div class="lbl">${t('voteT', st.day)} · <span id="tleft">${NG.fmtTime(st.timeLeft)}</span></div>${timerHTML(sec(40))}<div class="q">${t('voteSub')}</div>${specLine()}</div>`; });

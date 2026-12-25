@@ -20,7 +20,7 @@
   #pin { margin-top: 15px; }
   .wrap { flex: 1; display: flex; flex-direction: column; gap: 18px; padding-top: 6px; padding-bottom: 14px; }
   .qcard { text-align: center; padding: 14px 14px; display: flex; flex-direction: column; gap: 8px; align-items: center; }
-  .qcard .lbl { font-size: 11px; color: var(--muted); font-weight: 700; display: flex; gap: 6px; align-items: center; flex-wrap: wrap; justify-content: center; }
+  .qcard .lbl { font-size: 12px; color: var(--muted); font-weight: 700; display: flex; gap: 6px; align-items: center; flex-wrap: wrap; justify-content: center; }
   .qcard .lbl b { color: var(--mint); }
   .qcard .q { font-size: clamp(17px, 5vw, 22px); font-weight: 700; color: var(--yellow); line-height: 1.45; word-break: break-word; text-shadow: 2px 2px 0 var(--ink); }
   .qcard .q.wait { color: var(--muted); text-shadow: none; font-size: 14px; }
@@ -52,7 +52,7 @@
   .pc .nm { font-size: 12px; color: var(--muted); font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: flex; gap: 6px; align-items: center; }
   .pc .wd { font-size: 16px; font-weight: 700; color: var(--text); word-break: break-all; line-height: 1.3; }
   .pc .wd.hid { color: var(--purple); letter-spacing: 3px; }
-  .pc .tag { font-size: 10px; background: var(--ink); color: var(--muted); padding: 1px 5px; flex-shrink: 0; }
+  .pc .tag { font-size: 12px; background: var(--ink); color: var(--muted); padding: 1px 5px; flex-shrink: 0; }
   .pc.turn { --bc: var(--yellow); background: #3b3160; }
   .pc.turn .px { animation: bob .8s steps(2) infinite; }
   .pc.done { --bc: var(--mint); } .pc.done .tag { background: var(--mint); color: #0b2a20; }
@@ -65,7 +65,7 @@
   .endrow .no.m1 { background: var(--yellow); color: #1a1426; } .endrow .no.last { background: var(--pink); color: #fff; }
   .endrow b { display: block; font-size: 14px; }
   .endrow .wd { font-size: 16px; font-weight: 700; color: var(--yellow); word-break: break-all; }
-  .endrow small { display: block; font-size: 11px; color: var(--muted); margin-top: 2px; }
+  .endrow small { display: block; font-size: 12px; color: var(--muted); margin-top: 2px; }
   .chatc { padding: 12px; }
   .chatc h3 { margin-bottom: 8px; }
   .chatc .log { height: 150px; flex: none; }
@@ -74,7 +74,7 @@
   .qh { padding: 12px; }
   .qh summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); font-weight: 700; min-height: 28px; }
   .qh summary::-webkit-details-marker { display: none; }
-  .qh summary::after { content: '▼'; margin-left: auto; font-size: 10px; } .qh[open] summary::after { content: '▲'; }
+  .qh summary::after { content: '▼'; margin-left: auto; font-size: 12px; } .qh[open] summary::after { content: '▲'; }
   .qh summary b { color: var(--yellow); }
   .qtabs { display: flex; gap: 8px; margin: 8px 0; padding: 0 3px; }
   .qtabs button { flex: 1; min-height: 34px; padding: 4px 8px; font-size: 12px; margin: 0; }
@@ -83,7 +83,7 @@
   .qi { background: var(--panel2); padding: 5px 8px; line-height: 1.5; }
   .qi.mine { box-shadow: inset 3px 0 0 var(--purple); }
   .qi .who { color: var(--purple); font-weight: 700; margin-right: 4px; }
-  .qi .res { display: block; font-size: 11px; color: var(--muted); }
+  .qi .res { display: block; font-size: 12px; color: var(--muted); }
   .qi .res .y { color: var(--mint); } .qi .res .n { color: var(--pink); }
   .qempty { font-size: 12px; color: var(--muted); padding: 6px 4px; }
   /* 질문 팝업 */
@@ -340,7 +340,7 @@
         r.querySelector('button').addEventListener('click', () => setCat(r.querySelector('input').value));
         r.querySelector('input').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); setCat(e.target.value); } });
       });
-      draw('stat', ['l', pk, room.hostId()].join('|'), (el) => { const g = NG.el('div', 'grid'); for (const p of list) { const c = NG.el('div', 'pc pxb'); c.innerHTML = `${person(p.id, 36)}<span class="nm">${esc(room.nameOf(p.id))}${p.id === room.hostId() ? `<span class="tag">${t('host')}</span>` : ''}</span><span class="wd" style="font-size:11px;color:var(--muted)">${p.id === me() ? t('youTag') : ''}</span>`; g.appendChild(c); } el.appendChild(g); });
+      draw('stat', ['l', pk, room.hostId()].join('|'), (el) => { const g = NG.el('div', 'grid'); for (const p of list) { const c = NG.el('div', 'pc pxb'); c.innerHTML = `${person(p.id, 36)}<span class="nm">${esc(room.nameOf(p.id))}${p.id === room.hostId() ? `<span class="tag">${t('host')}</span>` : ''}</span><span class="wd" style="font-size:12px;color:var(--muted)">${p.id === me() ? t('youTag') : ''}</span>`; g.appendChild(c); } el.appendChild(g); });
       const n = room.active().length;
       draw('btns', ['l', host, n >= MIN, !!st.cat].join('|'), (el) => {
         if (host) { const b = NG.el('button', 'btn-main', n < MIN ? t('need', MIN) : !st.cat ? t('needCat') : t('toSet')); b.disabled = n < MIN || !st.cat; b.addEventListener('click', () => startSet()); el.appendChild(b); }
@@ -412,7 +412,7 @@
         const rest = o.filter(id => !d.includes(id)); const all = [...d, ...rest]; const w = NG.el('div', 'endlist');
         all.forEach((id, i) => {
           const solved = d.includes(id), x = (st.w || {})[id] || {}; const row = NG.el('div', 'endrow pxb' + (id === me() ? ' me' : ''));
-          row.innerHTML = `<span class="no${i === 0 && solved ? ' m1' : !solved ? ' last' : ''}">${solved ? i + 1 : '×'}</span>${person(id, 40)}<div><b>${esc(room.nameOf(id))} ${solved ? '' : `<span style="font-size:11px;color:var(--pink)">${t('notSolved')}</span>`}</b><span class="wd">${esc(x.word || '')}</span><small>${esc(t('givenBy', x.by ? room.nameOf(x.by) : '?'))}</small></div>`;
+          row.innerHTML = `<span class="no${i === 0 && solved ? ' m1' : !solved ? ' last' : ''}">${solved ? i + 1 : '×'}</span>${person(id, 40)}<div><b>${esc(room.nameOf(id))} ${solved ? '' : `<span style="font-size:12px;color:var(--pink)">${t('notSolved')}</span>`}</b><span class="wd">${esc(x.word || '')}</span><small>${esc(t('givenBy', x.by ? room.nameOf(x.by) : '?'))}</small></div>`;
           w.appendChild(row);
         });
         el.appendChild(w);

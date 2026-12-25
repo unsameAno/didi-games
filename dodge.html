@@ -29,7 +29,7 @@
   .ctl div.on { opacity: .9; background: rgba(255,255,255,.28); transform: translateY(2px); }
   .ov.intro { background: rgba(18,15,29,.66); }
   .bgpick { display: flex; flex-direction: column; align-items: center; gap: 6px; margin-top: 4px; }
-  .bgpick .lbl2 { font-size: 11px; color: var(--lilac, #c9a8ff); opacity: .9; }
+  .bgpick .lbl2 { font-size: 12px; color: var(--lilac, #c9a8ff); opacity: .9; }
   .bgpick .row { display: flex; gap: 12px; }
   .bgpick .chip { width: 52px; height: 52px; padding: 0; border: 0; cursor: pointer; position: relative; box-shadow: 0 -3px 0 0 #2a1f3d, 0 3px 0 0 #2a1f3d, -3px 0 0 0 #2a1f3d, 3px 0 0 0 #2a1f3d; touch-action: manipulation; }
   .bgpick .chip.on { box-shadow: 0 -3px 0 0 var(--yellow), 0 3px 0 0 var(--yellow), -3px 0 0 0 var(--yellow), 3px 0 0 0 var(--yellow); transform: translateY(-2px); }
@@ -198,7 +198,7 @@
     if (phase === 'intro') {
       ov.innerHTML = `<div class="big-ic">${NG.icon('poop', 64)}</div><h2>${t('gameName')}</h2><p>${t('intro')}</p>
         ${best != null ? `<div class="bestline">${NG.icon('trophy', 14)}<b>${t('bestPill', fmt(best))}</b></div>` : ''}<div class="hint">▶ ${t('tapStart')}</div>
-        <p style="font-size:11px;opacity:.6">${matchMedia('(hover: hover)').matches ? t('keyHint') : ''}</p>
+        <p style="font-size:12px;opacity:.6">${matchMedia('(hover: hover)').matches ? t('keyHint') : ''}</p>
         <div class="bgpick"><div class="lbl2">${t('bgLbl')}</div><div class="row">${BGS.map(k => `<button type="button" class="chip${k === bg ? ' on' : ''}" data-bg="${k}" aria-label="${t('bgN')[k]}" style="background:${BG_THUMB[k]}"></button>`).join('')}</div><div class="nm" id="bgNm">${t('bgN')[bg]}</div></div>`;
       ov.querySelectorAll('.chip').forEach(b => b.addEventListener('pointerdown', (e) => {
         e.stopPropagation(); e.preventDefault(); bg = b.dataset.bg; GH = GH_OF[bg];
@@ -207,7 +207,7 @@
       }));
     } else if (phase === 'result') {
       const r = result;
-      ov.innerHTML = `<div class="lbl">${t('resLbl')}</div><div class="big">${fmt(r.time)}<small>s</small></div><div class="grade">${t('grade', r.time)}</div>
+      ov.innerHTML = `<div class="who-res">${NG.moodSVG(NG.me.av, 96, r.time >= 30 ? 'happy' : r.time >= 10 ? 'normal' : 'sad')}</div><div class="lbl">${t('resLbl')}</div><div class="big">${fmt(r.time)}<small>s</small></div><div class="grade">${t('grade', r.time)}</div>
         <div id="recLine" style="min-height:26px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:center"></div>`;
     }
   }

@@ -48,7 +48,7 @@
   .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; width: 100%; max-width: 380px; padding: 3px; }
   .stat { background: var(--panel2); padding: 8px 4px; }
   .stat b { display: block; font-size: 17px; color: var(--text); }
-  .stat span { font-size: 10px; color: var(--muted); }
+  .stat span { font-size: 12px; color: var(--muted); }
   .acts { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; padding: 3px 3px 0; }
   .acts button { font-size: 15px; display: inline-flex; align-items: center; justify-content: center; }
   .acts .full { grid-column: 1 / -1; font-size: 18px; padding: 14px; }
@@ -114,7 +114,7 @@
         ${best != null ? `<div class="bestline">${NG.icon('trophy', 14)}<b>${t('bestPill', fmt(best))}</b></div>` : ''}<div class="hint">▶ ${t('tapStart')}</div>`;
     } else if (phase === 'result') {
       const r = result;
-      pad.innerHTML = `<div class="lbl">${t('resLbl')}</div><div class="big">${fmt(r.time)}<small>s</small></div><div class="grade">${t('grade', r.time)}</div>
+      pad.innerHTML = `<div class="who-res">${NG.moodSVG(NG.me.av, 96, r.time < 15 ? 'happy' : r.time < 30 ? 'normal' : 'sad')}</div><div class="lbl">${t('resLbl')}</div><div class="big">${fmt(r.time)}<small>s</small></div><div class="grade">${t('grade', r.time)}</div>
         <div id="recLine" style="min-height:26px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:center"></div>
         <div class="stats"><div class="stat pxb"><b>${fmt(r.raw)}</b><span>${t('clearS')}</span></div><div class="stat pxb"><b>${r.misses}</b><span>${t('missS')}</span></div><div class="stat pxb"><b>+${fmt(r.misses * PEN)}</b><span>${t('penS')}</span></div></div>`;
     }

@@ -140,7 +140,7 @@
         const c = cur(s), p = s.picks || {}, ids = Object.keys(p), fooled = ids.filter(id => p[id] !== c.lie).length, my = p[P.me];
         const head = !ids.length ? t('lsNobody') : !fooled ? t('lsAll') : fooled === ids.length && ids.length > 1 ? t('lsNone') : t('lsSome', fooled);
         const mineTx = c.id === P.me ? (fooled ? t('lsGain', fooled) : '') : my == null ? '' : t(my === c.lie ? 'lsHit' : 'lsMiss');
-        view.insertAdjacentHTML('beforeend', `<div class="card qcard">${P.av(c.id, 112)}<div class="q">${head}</div>${mineTx ? `<div class="lbl" style="color:${my != null && my !== c.lie ? 'var(--muted)' : 'var(--mint)'};font-size:15px">${mineTx}</div>` : ''}${P.bar()}</div>`);
+        view.insertAdjacentHTML('beforeend', `<div class="card qcard">${P.av(c.id, 112, !ids.length ? '' : fooled ? 'happy' : 'sad')}<div class="q">${head}</div>${mineTx ? `<div class="lbl" style="color:${my != null && my !== c.lie ? 'var(--muted)' : 'var(--mint)'};font-size:15px">${mineTx}</div>` : ''}${P.bar()}</div>`);
         const w = NG.el('div', 'sts');
         arr(c.s).forEach((x, i) => {
           const by = ids.filter(id => p[id] === i), lie = i === c.lie;
@@ -155,7 +155,7 @@
         if (s.empty || !arr(s.log).length) view.insertAdjacentHTML('beforeend', `<div class="card qcard">${NG.icon('nose', 144)}<div class="sub">${t(s.empty ? 'leEmpty' : 'ptAlone')}</div></div>`);
         else {
           if (s.aborted) view.appendChild(NG.el('div', 'note', t('ptAlone')));
-          view.insertAdjacentHTML('beforeend', top.length ? `<div class="card qcard"><div class="lbl">${t('leTitle')}</div><div style="display:flex;flex-wrap:wrap;gap:14px;justify-content:center">${top.map(id => P.av(id, top.length > 3 ? 64 : top.length > 1 ? 80 : 128)).join('')}</div><div class="q">${top.map(id => esc(P.name(id))).join(', ')}</div></div>` : `<div class="card qcard">${NG.icon('nose', 144)}<div class="sub">${t('leZero')}</div></div>`);
+          view.insertAdjacentHTML('beforeend', top.length ? `<div class="card qcard"><div class="lbl">${t('leTitle')}</div><div style="display:flex;flex-wrap:wrap;gap:14px;justify-content:center">${top.map(id => P.av(id, top.length > 3 ? 64 : top.length > 1 ? 80 : 128, 'happy')).join('')}</div><div class="q">${top.map(id => esc(P.name(id))).join(', ')}</div></div>` : `<div class="card qcard">${NG.icon('nose', 144)}<div class="sub">${t('leZero')}</div></div>`);
           const l = NG.el('div', 'list'); list.forEach((id) => { const v = sc[id] || 0, no = 1 + list.filter(x => (sc[x] || 0) > v).length; l.insertAdjacentHTML('beforeend', `<div class="prow pxb${top.includes(id) ? ' win' : id === P.me ? ' me' : ''}"><span class="no">${no}</span>${P.av(id, 36)}<span class="nm">${esc(P.name(id))}</span><span class="val">${t('lePts', v)}</span></div>`); });
           view.appendChild(l); if (top.includes(P.me) && !s.aborted) P.party(s.gid);
         }

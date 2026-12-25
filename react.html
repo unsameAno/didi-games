@@ -34,7 +34,7 @@
   .big-ic { animation: bob 1s steps(2) infinite; margin-bottom: 6px; }
   .intro h2 { color: var(--yellow); }
   .howto { display: flex; gap: 14px; justify-content: center; margin: 10px 0 4px; flex-wrap: wrap; }
-  .howto div { display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 11px; color: var(--muted); width: 76px; }
+  .howto div { display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); width: 76px; }
   .howto i { width: 44px; height: 44px; display: block; }
   .howto .r { background: #c8283f; } .howto .g { background: #1fbf63; } .howto .t { background: var(--panel2); display: flex; align-items: center; justify-content: center; }
   .rounds { display: flex; gap: 8px; justify-content: center; }
@@ -58,7 +58,7 @@
   .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; width: 100%; max-width: 380px; padding: 3px; }
   .stat { background: var(--panel2); padding: 8px 4px; }
   .stat b { display: block; font-size: 17px; color: var(--text); }
-  .stat span { font-size: 10px; color: var(--muted); }
+  .stat span { font-size: 12px; color: var(--muted); }
   .acts { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; padding: 3px 3px 0; }
   .acts button { font-size: 15px; display: inline-flex; align-items: center; justify-content: center; }
   .acts .full { grid-column: 1 / -1; font-size: 18px; padding: 14px; }
@@ -91,7 +91,7 @@
     ko: { gameName: '반응속도 테스트', again2: '다시 도전', seeRank: '랭킹 보기', toLobby: '로비로',
       introTitle: '반응속도 테스트', introText: (n) => `빨간 화면이 <b>초록색</b>으로 바뀌는 순간 터치!<br>${n}번 재서 <b>평균</b>으로 랭킹에 올라가요.`,
       stepWait: '기다리고', stepGo: '초록이면', stepTap: '터치!', tapStart: '화면을 터치해서 시작', keyHint: 'PC는 스페이스바도 돼요',
-      waitMsg: '기다리세요…', waitSub: '초록색이 되면 바로 터치!', goMsg: '지금!', early: '너무 빨라요!', earlySub: '초록색이 된 다음에 눌러야 해요.<br>터치해서 이 라운드 다시', guess: '찍기 반칙!', guessSub: '사람은 그렇게 빠를 수 없어요 😏<br>터치해서 이 라운드 다시',
+      waitMsg: '기다리세요…', waitSub: '초록색이 되면 바로 터치!', goMsg: '지금!', early: '너무 빨라요!', earlySub: '초록색이 된 다음에 눌러야 해요.<br>터치해서 이 라운드 다시', guess: '찍기 반칙!', guessSub: '사람은 그렇게 빠를 수 없어요<br>터치해서 이 라운드 다시',
       next: '터치해서 다음', lastNext: '터치해서 결과 보기', roundN: (r, t) => `${r} / ${t}`,
       avgLbl: '평균 반응속도', bestS: '가장 빠름', worstS: '가장 느림', earlyS: '반칙', newRec: '최고 기록 경신!', myRank: (n) => `현재 랭킹 ${n}위`, prevBest: (ms) => `이전 최고 ${ms}ms`,
       bestPill: (ms) => `최고 ${ms}ms`, noBest: '첫 도전!',
@@ -99,7 +99,7 @@
     ja: { gameName: '反射神経テスト', again2: 'もう一回', seeRank: 'ランキング', toLobby: 'ロビーへ',
       introTitle: '反射神経テスト', introText: (n) => `赤い画面が<b>緑</b>に変わった瞬間にタップ！<br>${n}回測って<b>平均</b>でランキングに載ります。`,
       stepWait: '待って', stepGo: '緑になったら', stepTap: 'タップ！', tapStart: '画面をタップしてスタート', keyHint: 'PCはスペースキーでもOK',
-      waitMsg: '待って…', waitSub: '緑になったらすぐタップ！', goMsg: '今！', early: '早すぎ！', earlySub: '緑になってから押してね。<br>タップしてこのラウンドをやり直し', guess: '予測タップ！',  guessSub: '人間にはその速さは無理です 😏<br>タップしてこのラウンドをやり直し',
+      waitMsg: '待って…', waitSub: '緑になったらすぐタップ！', goMsg: '今！', early: '早すぎ！', earlySub: '緑になってから押してね。<br>タップしてこのラウンドをやり直し', guess: '予測タップ！',  guessSub: '人間にはその速さは無理です<br>タップしてこのラウンドをやり直し',
       next: 'タップして次へ', lastNext: 'タップして結果を見る', roundN: (r, t) => `${r} / ${t}`,
       avgLbl: '平均反応速度', bestS: '最速', worstS: '最遅', earlyS: 'フライング', newRec: '自己ベスト更新！', myRank: (n) => `現在ランキング${n}位`, prevBest: (ms) => `前回のベスト ${ms}ms`,
       bestPill: (ms) => `ベスト ${ms}ms`, noBest: '初挑戦！',
@@ -135,7 +135,7 @@
       // 규칙 설명은 로비의 소개 팝업에 있음 → 여기서는 짧게
       pad.innerHTML = `<div class="big-ic">${NG.icon('bolt', 64)}</div><h2>${t('introTitle')}</h2>
         ${myAvg != null ? `<div class="bestline">${NG.icon('trophy', 14)}<b>${t('bestPill', myAvg)}</b></div>` : ''}
-        <div class="hint">▶ ${t('tapStart')}</div><p style="font-size:11px;opacity:.6">${matchMedia('(hover: hover)').matches ? t('keyHint') : ''}</p>`;
+        <div class="hint">▶ ${t('tapStart')}</div><p style="font-size:12px;opacity:.6">${matchMedia('(hover: hover)').matches ? t('keyHint') : ''}</p>`;
     } else if (phase === 'wait') {
       pad.innerHTML = `<h2>${t('waitMsg')}</h2><p>${t('waitSub')}</p>${roundsHTML()}`;
     } else if (phase === 'go') {
@@ -150,7 +150,7 @@
       let bars = '<div class="bars">';
       times.forEach((ms, i) => { bars += `<div class="bar${ms === r.best ? ' best' : ''}"><span>${i + 1}</span><span class="track"><span class="fill" style="width:${Math.max(6, Math.round(ms / max * 100))}%"></span></span><span class="v">${ms}ms</span></div>`; });
       bars += '</div>';
-      pad.innerHTML = `<div class="lbl">${t('avgLbl')}</div><div class="avg">${r.avg}<small>ms</small></div><div class="grade">${t('grade', r.avg)}</div>
+      pad.innerHTML = `<div class="who-res">${NG.moodSVG(NG.me.av, 96, r.avg < 250 ? 'happy' : r.avg < 380 ? 'normal' : 'sad')}</div><div class="lbl">${t('avgLbl')}</div><div class="avg">${r.avg}<small>ms</small></div><div class="grade">${t('grade', r.avg)}</div>
         <div id="recLine" style="min-height:26px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:center"></div>
         <div class="stats"><div class="stat pxb"><b>${r.best}</b><span>${t('bestS')}</span></div><div class="stat pxb"><b>${r.worst}</b><span>${t('worstS')}</span></div><div class="stat pxb"><b>${fouls}</b><span>${t('earlyS')}</span></div></div>${bars}`;
     }

@@ -278,11 +278,11 @@
       ov.innerHTML = `<div class="big-ic">${NG.icon('apple', 64)}</div><h2>${t('gameName')}</h2><p>${t('intro')}</p>
         <div class="modes"><button type="button" class="mode classic" data-m="classic"><span class="top2"></span><b>${t('mClassic')}</b><small>${t('mClassicD')}</small><span class="bst">${t('bestCard', best.classic)}</span></button>
         <button type="button" class="mode casual" data-m="casual"><span class="top2"></span><b>${t('mCasual')}</b><small>${t('mCasualD')}</small><span class="bst">${t('bestCard', best.casual)}</span></button></div>
-        <div class="hint">${t('modeHint')}</div><p style="font-size:11px;opacity:.6">${pc ? t('keyHint') : ''}</p>`;
+        <div class="hint">${t('modeHint')}</div><p style="font-size:12px;opacity:.6">${pc ? t('keyHint') : ''}</p>`;
       ov.querySelectorAll('.mode').forEach(b => b.addEventListener('pointerdown', (e) => { e.stopPropagation(); e.preventDefault(); mode = b.dataset.m; setBest(); begin(); }));
     } else if (phase === 'result') {
       const r = result;
-      ov.innerHTML = `<div class="lbl">${t('resLbl')}</div><div class="big">${r.total}<small>${t('pts')}</small></div><div class="grade">${r.full ? t('perfect') : t('grade', r.cleared)}</div>
+      ov.innerHTML = `<div class="who-res">${NG.moodSVG(NG.me.av, 96, r.total >= 100 ? 'happy' : r.total >= 50 ? 'normal' : 'sad')}</div><div class="lbl">${t('resLbl')}</div><div class="big">${r.total}<small>${t('pts')}</small></div><div class="grade">${r.full ? t('perfect') : t('grade', r.cleared)}</div>
         <div class="sub2">${t('apples', r.cleared)}${r.bonus ? ' · ' + t('bonus', r.bonus) : ''}</div>
         <div id="recLine" style="min-height:26px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:center"></div>`;
     }

@@ -13,7 +13,7 @@
   /* 밸런스 게임 — 둘 중 하나 고르기. 공개할 때 저울이 많이 고른 쪽으로 기운다 */
   .opts { display: grid; grid-template-columns: 1fr; gap: 16px; padding: 3px; flex: 1; align-content: center; }
   .opt { min-height: 118px; padding: 16px; margin: 0; font-size: clamp(19px, 5.4vw, 24px); line-height: 1.45; word-break: keep-all; color: #fff; --dp: 9px; }
-  .opt.a, .side-h.a { background: #2f4fa8; } .opt.a { --dc: #14234f; } .opt.b, .side-h.b { background: #8a5510; } .opt.b { --dc: #40270a; }
+  .opt.a, .side-h.a { background: #2f4fa8; } .opt.a { --dc: #14234f; } .opt.b, .side-h.b { background: #0f7a63; } .opt.b { --dc: #06382d; }
   .opt.on { --bc: var(--yellow); } .opt.dim { opacity: .4; } .opt:disabled:not(.dim) { opacity: 1; }
   .vs { text-align: center; font-size: 20px; font-weight: 700; color: var(--yellow); text-shadow: 3px 3px 0 var(--ink); line-height: 1; }
   .scale { position: relative; width: 324px; max-width: 100%; margin: 0 auto; line-height: 0; }
@@ -145,7 +145,7 @@
     const by = (x) => cy + Math.round((x - 54) / 30 * dr); for (let x = LX - 3; x < RX + 3; x++) R(x, by(x) - 3, 1, 6, K); for (let x = LX - 2; x < RX + 2; x++) { R(x, by(x) - 2, 1, 4, Y); R(x, by(x) + 1, 1, 1, O); }
     R(49, cy - 5, 10, 10, K); R(50, cy - 4, 8, 8, '#fff1a8'); R(52, cy - 2, 4, 4, O);
     // 접시
-    for (const [x, y, c, c2] of [[LX, cy + dl + H, '#4d6fd0', '#2f4fa8'], [RX, cy + dr + H, '#d18a2c', '#8a5510']]) { R(x - 22, y, 44, 4, K); R(x - 21, y + 1, 42, 2, c); R(x - 19, y + 4, 38, 2, K); R(x - 18, y + 3, 36, 2, c2); R(x - 14, y + 6, 28, 1, K); R(x - 13, y + 5, 26, 1, c2); }
+    for (const [x, y, c, c2] of [[LX, cy + dl + H, '#4d6fd0', '#2f4fa8'], [RX, cy + dr + H, '#2bb592', '#0f7a63']]) { R(x - 22, y, 44, 4, K); R(x - 21, y + 1, 42, 2, c); R(x - 19, y + 4, 38, 2, K); R(x - 18, y + 3, 36, 2, c2); R(x - 14, y + 6, 28, 1, K); R(x - 13, y + 5, 26, 1, c2); }
     return { svg: `<svg viewBox="0 0 108 64" shape-rendering="crispEdges" aria-hidden="true">${px.join('')}</svg>`, l: (cy + dl + H) / 64 * 100, r: (cy + dr + H) / 64 * 100 };
   }
 
@@ -185,7 +185,7 @@
       },
       end(view, acts, s) {
         const my = ranked(s, P.me), ids = everyone(s);
-        const duo = (a, b, m) => `<div class="duo">${P.av(a, 80)}<span class="pct">${m.p}%</span>${P.av(b, 80)}</div>`;
+        const duo = (a, b, m) => { const f = m.p >= 60 ? 'happy' : m.p < 30 ? 'sad' : ''; return `<div class="duo">${P.av(a, 80, f)}<span class="pct">${m.p}%</span>${P.av(b, 80, f)}</div>`; };
         if (s.aborted) view.appendChild(NG.el('div', 'note', t('ptAlone')));
         if (my.length) {
           const b = my[0]; view.insertAdjacentHTML('beforeend', `<div class="card qcard"><div class="lbl">${t('blBest')}</div>${duo(P.me, b.id, b)}<div class="q">${esc(P.name(b.id))}</div><div class="sub">${t('blSame', b.k, b.n)}</div></div>`);

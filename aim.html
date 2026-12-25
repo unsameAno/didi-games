@@ -18,7 +18,7 @@
   .wrap { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 16px; width: 100%; margin: 0 auto; padding: 18px 15px 18px; }
   .hud { display: flex; gap: 14px; width: min(100%, calc(100dvh - 250px)); min-width: 260px; padding: 0 3px; }
   .hud .box { flex: 1; background: var(--panel); padding: 8px 12px; display: flex; align-items: baseline; justify-content: space-between; --dc: var(--ink); --dp: 5px; }
-  .hud .box span { font-size: 11px; color: var(--muted); font-weight: 700; }
+  .hud .box span { font-size: 12px; color: var(--muted); font-weight: 700; }
   .hud .box b { font-size: 24px; font-variant-numeric: tabular-nums; color: var(--text); }
   .hud .box.time.low b { color: var(--pink); }
   .hud .box.time.hit { --bc: var(--pink); } .hud .box.time.hit b { color: var(--pink); }
@@ -48,7 +48,7 @@
   .stats { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; width: 100%; max-width: 300px; padding: 3px; }
   .stat { background: var(--panel2); padding: 8px 4px; }
   .stat b { display: block; font-size: 19px; color: var(--text); }
-  .stat span { font-size: 10px; color: var(--muted); }
+  .stat span { font-size: 12px; color: var(--muted); }
   .acts { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; width: min(100%, calc(100dvh - 250px)); min-width: 260px; padding: 3px 3px 0; }
   .acts button { font-size: 15px; display: inline-flex; align-items: center; justify-content: center; }
   .acts .full { grid-column: 1 / -1; font-size: 18px; padding: 14px; }
@@ -161,7 +161,7 @@
     const total = hits + misses, acc = total ? Math.round(hits / total * 100) : 0, prevBest = myBest;
     if (NG.Badge) NG.Badge.run({ a_plays: 1, a55: hits >= 55, a70: hits >= 70, a80: hits >= 80, a_perfect: acc === 100 && hits >= 30, a_acc50: total >= 10 && acc <= 50, a_miss30: misses >= 30, a_lost: misses >= 20, a_one: hits === 1 });
     arena.className = 'arena pxb';
-    arena.innerHTML = `<div class="ov res"><div class="lbl">${t('hitsLbl')}</div><div class="num">${hits}<small>${t('unit')}</small></div><div class="bestline"><b>${t('grade', hits)}</b></div>
+    arena.innerHTML = `<div class="ov res"><div class="who-res">${NG.moodSVG(NG.me.av, 96, hits >= 42 ? 'happy' : hits >= 30 ? 'normal' : 'sad')}</div><div class="lbl">${t('hitsLbl')}</div><div class="num">${hits}<small>${t('unit')}</small></div><div class="bestline"><b>${t('grade', hits)}</b></div>
       <div id="recLine" style="min-height:26px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:center"></div>
       <div class="stats"><div class="stat pxb"><b>${acc}%</b><span>${t('accS')}</span></div><div class="stat pxb"><b>${misses}</b><span>${t('missS')}</span></div></div></div>`;
     setTimeout(() => $('acts').classList.remove('hidden'), 500);      // 마지막 연타가 버튼에 닿지 않게 살짝 늦게
