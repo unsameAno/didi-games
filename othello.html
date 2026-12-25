@@ -11,8 +11,9 @@
 <link rel="stylesheet" href="common.css">
 <style>
   /* 오델로 — 8×8, 돌이 많은 쪽이 승리, 둘 곳이 없으면 자동 패스 */
-  .bd8 { width: min(100%, 480px, calc(100dvh - 270px)); min-width: 300px; margin: 0 auto; aspect-ratio: 1; touch-action: manipulation; cursor: pointer; user-select: none; -webkit-user-select: none; --bc: var(--ink); --dc: var(--ink); --dp: 8px; }
+  .bd8 { width: min(100%, 480px, calc(100dvh - 310px)); min-width: 300px; margin: 0 auto; aspect-ratio: 1; touch-action: manipulation; cursor: pointer; user-select: none; -webkit-user-select: none; --bc: var(--ink); --dc: var(--ink); --dp: 8px; }
   .bd8 svg { width: 100%; height: 100%; display: block; } .bd8.off { cursor: default; }
+  .acts { flex-wrap: wrap; gap: 8px 14px; } .acts .msg2 { flex: 1 0 100%; padding: 0 4px; } .acts .two { flex: 1 0 100%; display: flex; gap: 14px; } .acts .two button { font-size: 14px; padding: 12px 6px; min-height: 44px; }
   .wrap { gap: 16px; padding-top: 16px; } .stn { width: 16px; height: 16px; flex-shrink: 0; } .vs .sb b { font-size: 15px; color: var(--yellow); font-variant-numeric: tabular-nums; }
   /* 뒤집기: 옛 돌이 납작해지고 새 돌이 펴진다 */
   .fo, .fn { transform-box: fill-box; transform-origin: center; }
@@ -31,8 +32,10 @@
 (() => {
   if (!NG.requireLogin()) return;
   NG.addT({
-    ko: { otPick: '점이 있는 칸에 둘 수 있어요', otNo: '상대 돌을 뒤집을 수 있는 칸에만 둘 수 있어요', otB: '흑', otW: '백', otPass: (n) => `${n}님은 둘 곳이 없어서 넘어갔어요`, otAgain: '상대가 둘 곳이 없어요. 한 번 더!', otScore: (a, b) => `${a} 대 ${b}로 끝났어요` },
-    ja: { otPick: '点のあるマスに置けます', otNo: '相手の石を裏返せるマスにだけ置けます', otB: '黒', otW: '白', otPass: (n) => `${n}さんは置ける場所がないためパスになりました`, otAgain: '相手は置ける場所がありません。もう一回！', otScore: (a, b) => `${a}対${b}で終わりました` },
+    ko: { otPick: '점이 있는 칸에 둘 수 있어요', otNo: '상대 돌을 뒤집을 수 있는 칸에만 둘 수 있어요', otB: '흑', otW: '백', otPass: (n) => `${n}님은 둘 곳이 없어서 넘어갔어요`, otAgain: '상대가 둘 곳이 없어요. 한 번 더!', otScore: (a, b) => `${a} 대 ${b}로 끝났어요`,
+      otGive: '이번 수 포기', otSure: '한 번 더 누르면 포기', otRes: '기권', otResSure: '한 번 더 누르면 기권', otGave: (n) => `${n}님이 이번 수를 포기했어요`, otEnd: '상대가 포기했어요. 나도 포기하면 끝나요' },
+    ja: { otPick: '点のあるマスに置けます', otNo: '相手の石を裏返せるマスにだけ置けます', otB: '黒', otW: '白', otPass: (n) => `${n}さんは置ける場所がないためパスになりました`, otAgain: '相手は置ける場所がありません。もう一回！', otScore: (a, b) => `${a}対${b}で終わりました`,
+      otGive: 'この手をパス', otSure: 'もう一度押すとパス', otRes: '投了', otResSure: 'もう一度押すと投了', otGave: (n) => `${n}さんがこの手をパスしました`, otEnd: '相手がパスしました。自分もパスすると終了です' },
   });
   const t = NG.t, GAME = 'othello', N = 8, DIR = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]], CORNER = [0, 7, 56, 63];
   const START = '.'.repeat(27) + 'wb' + '.'.repeat(6) + 'bw' + '.'.repeat(27), opp = (ch) => ch === 'b' ? 'w' : 'b';
@@ -79,28 +82,32 @@
     return `<svg viewBox="0 0 ${W} ${W}" shape-rendering="crispEdges" aria-hidden="true">${r}</svg>`;
   };
   const col = (s, id) => id === s.first ? 'b' : 'w', view1 = (s) => ({ b: s.b, last: s.last, fl: NG.arr(s.fl) });
-  let passSeen = '';
+  let passSeen = '', gaveSeen = '', arm = '';                              // arm: 한 번 눌러 둔 포기·기권 버튼 (3초 안에 한 번 더 눌러 확인)
 
   const P = NG.duel({
-    game: GAME, turnSec: 30,
-    fresh: () => ({ b: START, last: -1, fl: null, cnt: 0, passed: '' }),
+    game: GAME, turnSec: 30, resign: true,
+    fresh: () => ({ b: START, last: -1, fl: null, cnt: 0, passed: '', gave: '' }),
     start: (b) => P.go(b),
     host() {},
     can: (s, id) => moves(s.b, col(s, id)).length > 0,
     move(s, c) {
-      const ch = col(s, s.turn), foe = P.foe(s.turn, s); if (!(c >= 0 && c < N * N)) return false;
+      const ch = col(s, s.turn), foe = P.foe(s.turn, s), end = (b, patch) => { const d = count(b, ch) - count(b, opp(ch)); P.finish(s, d > 0 ? s.turn : d < 0 ? foe : null, 'count', patch); };
+      // 이번 수 포기: 상대가 둘 곳이 있을 때만. 상대가 방금 포기했는데 나도 포기하면 그 자리에서 끝난다 (서로 미루기 방지)
+      if (c === 'pass') { if (!moves(s.b, opp(ch)).length) return false; return s.gave === foe ? end(s.b, {}) : P.next(s, { gave: s.turn, passed: '' }); }
+      if (!(c >= 0 && c < N * N)) return false;
       const fl = flips(s.b, c, ch); if (!fl.length) return false;
-      const b = place(s.b, c, ch, fl), patch = { b, last: c, fl, cnt: s.cnt + 1, passed: '' };
+      const b = place(s.b, c, ch, fl), patch = { b, last: c, fl, cnt: s.cnt + 1, passed: '', gave: '' };
       if (moves(b, opp(ch)).length) return P.next(s, patch);
       if (moves(b, ch).length) return P.next(s, { ...patch, passed: foe }, true);          // 상대가 둘 곳이 없으면 한 번 더
-      const d = count(b, ch) - count(b, opp(ch)); P.finish(s, d > 0 ? s.turn : d < 0 ? foe : null, 'count', patch);
+      end(b, patch);
     },
     side: (s, id) => `${stoneIc(col(s, id))}<span>${t(col(s, id) === 'b' ? 'otB' : 'otW')}</span><b>${count(s.b, col(s, id))}</b>`,
     why: (s) => { const n = [count(s.b, 'b'), count(s.b, 'w')].sort((x, y) => y - x); return t('otScore', n[0], n[1]); },
     after: (view, s) => { const d = NG.el('div', 'bd8 off pxb'); d.innerHTML = board(view1(s), s.gid + '_' + s.cnt); view.appendChild(d); },
+    key: () => arm,
     draw: {
       run(view, acts, s) {
-        const ch = col(s, P.me), mine = P.pend(s), can = P.myTurn(s);
+        const ch = col(s, P.me), sent = P.pend(s), mine = sent === 'pass' ? null : sent, can = P.myTurn(s);
         let v = view1(s), n = s.cnt; if (mine != null) { const fl = flips(s.b, mine, ch); v = { b: place(s.b, mine, ch, fl), last: mine, fl }; n++; }
         P.vs(view, mine != null ? { ...s, b: v.b } : s);
         const d = NG.el('div', 'bd8 pxb' + (can ? '' : ' off')); d.id = 'bd8'; d.innerHTML = board(v, s.gid + '_' + n, can ? moves(s.b, ch) : null, ch); view.appendChild(d);
@@ -111,10 +118,21 @@
           if (!flips(q.b, c, ch).length) return NG.toast(t('otNo'), 1800);
           P.send(c);
         });
-        P.turnMsg(acts, s, s.passed && s.passed !== P.me ? t('otAgain') : t('otPick'));
+        const foe = P.foe(P.me, s); P.turnMsg(acts, s, s.passed === foe ? t('otAgain') : s.gave === foe ? t('otEnd') : t('otPick'));
+        if (!P.isIn()) return;
+        const row = NG.el('div', 'two'), sure = (k, cls, text, ask, fn) => row.appendChild(P.btn((arm === k ? 'btn-danger ' : 'btn-ghost ') + cls, t(arm === k ? ask : text), () => {
+          if (arm === k) { arm = ''; P.render(); return fn(); }
+          arm = k; P.render(); setTimeout(() => { if (arm === k) { arm = ''; P.render(); } }, 3000);
+        }));
+        if (can && moves(s.b, opp(ch)).length) sure(`give_${s.gid}_${s.n}`, 'give', 'otGive', 'otSure', () => P.send('pass'));
+        sure(`res_${s.gid}`, 'resign', 'otRes', 'otResSure', () => P.resign());
+        acts.appendChild(row);
       },
     },
-    tick(s) { const k = s.gid + '_' + s.cnt; if (s.phase === 'run' && s.passed && passSeen !== k) { passSeen = k; NG.toast(t('otPass', P.name(s.passed)), 2400); } },
+    tick(s) {
+      const g = s.gid + '_' + s.n; if (s.phase === 'run' && s.gave && s.gave !== P.me && s.turn !== s.gave && !s.skipped && gaveSeen !== g) { gaveSeen = g; NG.toast(t('otGave', P.name(s.gave)), 2400); }
+      const k = s.gid + '_' + s.cnt; if (s.phase === 'run' && s.passed && passSeen !== k) { passSeen = k; NG.toast(t('otPass', P.name(s.passed)), 2400); }
+    },
     ended(s) {
       if (!NG.Badge) return; const w = s.win === P.me, f = s.why === 'count', ch = col(s, P.me);
       NG.Badge.run({ t_plays: 1, t_wins: w, t_big: w && f && count(s.b, ch) >= 50, t_corner: w && f && CORNER.every(c => s.b[c] === ch), t_tie: f && !s.win && count(s.b, ch) === 32 });

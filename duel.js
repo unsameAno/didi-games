@@ -3,6 +3,7 @@
    NG.duel({ game, turnSec, paths, fresh, start, move, host, side, mid, draw, after, why, key, tick, still, ended })
      start(base)       시작 상태. base.first = 먼저 하는 사람 (첫 판은 무작위, 다음 판부터 번갈아)
      move(st, v)       방장: 차례인 사람이 P.send(v)로 보낸 수를 판정 → P.next(...) 또는 P.finish(...). 잘못된 수면 false
+     resign            true면 P.resign()으로 언제든(상대 차례에도) 기권할 수 있음. 버튼은 게임이 그린다 (오델로)
      can(st, uid)      (선택) 그 사람이 둘 수 있는지. false면 시간이 지나도 차례를 넘기지 않음 (오델로)
      host(st)          방장: 차례제가 아닌 단계(phase !== 'run')의 판정
      side(st, uid)     상단 카드의 이름 아래에 넣을 HTML
@@ -25,8 +26,8 @@
   .acts:empty { display: none; }`;
   const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
   NG.addT({
-    ko: { duMy: '내 차례예요', duFoe: (n) => `${n}님 차례예요`, duWin: (n) => `${n} 승리!`, duDraw: '무승부!', duQuit: (n) => `${n}님이 나가서 이겼어요`, duTime: (n) => `${n}님이 시간을 3번 연속 넘겼어요`, duSkip: '시간이 지나서 차례가 넘어갔어요', duNow: '차례', duSend: '보내는 중…', duFirst: (n) => `${n}님이 먼저 시작해요` },
-    ja: { duMy: 'あなたの番です', duFoe: (n) => `${n}さんの番です`, duWin: (n) => `${n}の勝ち！`, duDraw: '引き分け！', duQuit: (n) => `${n}さんが退出したため勝ちました`, duTime: (n) => `${n}さんが3回連続で時間切れになりました`, duSkip: '時間切れで番が移りました', duNow: '番', duSend: '送信中…', duFirst: (n) => `${n}さんが先攻です` },
+    ko: { duMy: '내 차례예요', duFoe: (n) => `${n}님 차례예요`, duWin: (n) => `${n} 승리!`, duDraw: '무승부!', duQuit: (n) => `${n}님이 나가서 이겼어요`, duTime: (n) => `${n}님이 시간을 3번 연속 넘겼어요`, duResign: (n) => `${n}님이 기권했어요`, duSkip: '시간이 지나서 차례가 넘어갔어요', duNow: '차례', duSend: '보내는 중…', duFirst: (n) => `${n}님이 먼저 시작해요` },
+    ja: { duMy: 'あなたの番です', duFoe: (n) => `${n}さんの番です`, duWin: (n) => `${n}の勝ち！`, duDraw: '引き分け！', duQuit: (n) => `${n}さんが退出したため勝ちました`, duTime: (n) => `${n}さんが3回連続で時間切れになりました`, duResign: (n) => `${n}さんが投了しました`, duSkip: '時間切れで番が移りました', duNow: '番', duSend: '送信中…', duFirst: (n) => `${n}さんが先攻です` },
   });
   // 도트 도형: inside(x,y)로 모양을 정하면 테두리를 한 칸씩 계산해서 끊기지 않게 그린다. flip이면 세로로 눕힘
   NG.pxShape = (w, h, inside, fill, line = '#2a1f3d', flip) => {
@@ -39,7 +40,7 @@
     const t = NG.t, esc = NG.esc, LIMIT = 3, turnMs = (o.turnSec || 30) * 1000; let pend = {}, lastSkip = '';
     const mk = (s) => `${s.gid}_${s.n}`;
     const P = NG.party({
-      ...o, min: 2, fast: true, paths: ['mv', ...(o.paths || [])],
+      ...o, min: 2, fast: true, paths: ['mv', ...(o.resign ? ['gu'] : []), ...(o.paths || [])],
       fresh: () => ({ turn: '', n: 0, first: '', skip: {}, tally: {}, win: '', why: '', skipped: '', ...o.fresh() }),
       // 새로고침한 사람이 구경하던 사람에게 자리를 뺏기지 않게, 방금 겨룬 두 사람을 먼저 앉힌다
       seats: (ids) => { const was = P.cands().filter(id => ids.includes(id)); return [...was, ...ids.filter(id => !was.includes(id))].slice(0, 2); },
@@ -50,6 +51,8 @@
       },
       host: (s) => {
         if (s.phase !== 'run' || o.live) return o.host(s);
+        const gu = o.resign && P.cands(s).find(id => ((P.sub.gu || {})[s.gid] || {})[id]);
+        if (gu) return P.finish(s, P.foe(gu, s), 'resign');
         const m = (P.sub.mv || {})[mk(s)];
         if (m && m.u === s.turn && o.move(s, m.v) !== false) return;
         if (P.over(s, 900)) {
@@ -72,6 +75,7 @@
     P.myTurn = (s) => P.isIn() && s.phase === 'run' && s.turn === P.me && pend[mk(s)] == null && P.left() > 0;
     P.pend = (s) => pend[mk(s)];
     P.send = (v) => { const s = P.state; if (!P.myTurn(s)) return; const k = mk(s); pend = { [k]: v }; P.room.ref.child('mv/' + k).set({ u: P.me, v }).catch(() => { pend = {}; P.render(true); }); P.render(); };
+    P.resign = () => { const s = P.state; if (o.resign && P.isIn() && s.phase === 'run') P.room.ref.child(`gu/${s.gid}/${P.me}`).set(true).catch(() => {}); };
     P.next = (s, patch, again) => P.push({ ...s, ...patch, n: s.n + 1, turn: again ? s.turn : P.foe(s.turn, s), skipped: '', skip: { ...(s.skip || {}), [s.turn]: 0 }, endAt: NG.now() + turnMs, dur: turnMs });
     P.go = (s, patch) => ({ ...s, ...patch, phase: 'run', turn: s.first, endAt: NG.now() + turnMs + 1000, dur: turnMs });
     P.finish = (s, win, why, patch) => { const tally = { ...(s.tally || {}) }; if (win) tally[win] = (tally[win] || 0) + 1; P.push({ ...s, ...patch, phase: 'end', win: win || '', why, tally, endAt: 0, dur: 0 }); NG.recordTeam(o.game, P.cands(s), win ? [win] : []); };
@@ -84,7 +88,7 @@
       const [a, b] = P.cands(s), win = s.win, lose = win && P.foe(win, s);
       if (s.aborted) view.insertAdjacentHTML('beforeend', `<div class="card qcard">${NG.icon(NG.game(o.game).icon, 128)}<div class="sub">${t('ptAlone')}</div></div>`);
       else {
-        const why = s.why === 'quit' ? t('duQuit', P.name(lose)) : s.why === 'time' ? t('duTime', P.name(lose)) : o.why(s), tl = s.tally || {}, L = P.left2(), R = P.foe(L);
+        const why = s.why === 'quit' ? t('duQuit', P.name(lose)) : s.why === 'resign' ? t('duResign', P.name(lose)) : s.why === 'time' ? t('duTime', P.name(lose)) : o.why(s), tl = s.tally || {}, L = P.left2(), R = P.foe(L);
         view.insertAdjacentHTML('beforeend', `<div class="card qcard"><div class="duo">${win ? P.av(win, 128, 'happy') + P.av(lose, 80, 'sad') : P.av(a, 112, 'happy') + P.av(b, 112, 'happy')}</div><div class="q">${win ? t('duWin', esc(P.name(win))) : t('duDraw')}</div><div class="rsn">${why}</div><div class="tally"><span>${esc(P.name(L))}</span><b>${tl[L] || 0} : ${tl[R] || 0}</b><span>${esc(P.name(R))}</span></div></div>`);
         if (o.after) o.after(view, s);
         if (win === P.me) P.party(s.gid);
