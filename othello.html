@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#120f1d">
+<title>DIDI Games</title>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="common.css">
+<style>
+  /* 오델로 — 8×8, 돌이 많은 쪽이 승리, 둘 곳이 없으면 자동 패스 */
+  .bd8 { width: min(100%, 480px, calc(100dvh - 270px)); min-width: 300px; margin: 0 auto; aspect-ratio: 1; touch-action: manipulation; cursor: pointer; user-select: none; -webkit-user-select: none; --bc: var(--ink); --dc: var(--ink); --dp: 8px; }
+  .bd8 svg { width: 100%; height: 100%; display: block; } .bd8.off { cursor: default; }
+  .wrap { gap: 16px; padding-top: 16px; } .stn { width: 16px; height: 16px; flex-shrink: 0; } .vs .sb b { font-size: 15px; color: var(--yellow); font-variant-numeric: tabular-nums; }
+  /* 뒤집기: 옛 돌이 납작해지고 새 돌이 펴진다 */
+  .fo, .fn { transform-box: fill-box; transform-origin: center; }
+  .fo { animation: flipOld .36s linear both; } .fn { animation: flipNew .36s linear both; }
+  @keyframes flipOld { 0% { transform: scaleX(1); } 50%, 100% { transform: scaleX(0); } }
+  @keyframes flipNew { 0%, 50% { transform: scaleX(0); } 100% { transform: scaleX(1); } }
+  @media (prefers-reduced-motion: reduce) { .fo { display: none; } }
+</style>
+</head>
+<body>
+<script src="common.js"></script>
+<script src="badges.js"></script>
+<script src="party.js"></script>
+<script src="duel.js"></script>
+<script>
+(() => {
+  if (!NG.requireLogin()) return;
+  NG.addT({
+    ko: { otPick: '점이 있는 칸에 둘 수 있어요', otNo: '상대 돌을 뒤집을 수 있는 칸에만 둘 수 있어요', otB: '흑', otW: '백', otPass: (n) => `${n}님은 둘 곳이 없어서 넘어갔어요`, otAgain: '상대가 둘 곳이 없어요. 한 번 더!', otScore: (a, b) => `${a} 대 ${b}로 끝났어요` },
+    ja: { otPick: '点のあるマスに置けます', otNo: '相手の石を裏返せるマスにだけ置けます', otB: '黒', otW: '白', otPass: (n) => `${n}さんは置ける場所がないためパスになりました`, otAgain: '相手は置ける場所がありません。もう一回！', otScore: (a, b) => `${a}対${b}で終わりました` },
+  });
+  const t = NG.t, GAME = 'othello', N = 8, DIR = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]], CORNER = [0, 7, 56, 63];
+  const START = '.'.repeat(27) + 'wb' + '.'.repeat(6) + 'bw' + '.'.repeat(27), opp = (ch) => ch === 'b' ? 'w' : 'b';
+  // c에 ch를 두면 뒤집히는 칸들 (빈 배열이면 둘 수 없는 자리)
+  const flips = (b, c, ch) => {
+    if (b[c] !== '.') return []; const out = [], x0 = c % N, y0 = Math.floor(c / N);
+    for (const [dx, dy] of DIR) {
+      const line = []; let x = x0 + dx, y = y0 + dy; const inside = () => x >= 0 && y >= 0 && x < N && y < N;
+      while (inside() && b[y * N + x] === opp(ch)) { line.push(y * N + x); x += dx; y += dy; }
+      if (line.length && inside() && b[y * N + x] === ch) out.push(...line);
+    }
+    return out;
+  };
+  const place = (b, c, ch, fl) => { const a = [...b]; for (const i of [c, ...fl]) a[i] = ch; return a.join(''); };
+  const moves = (b, ch) => [...b].map((_, c) => c).filter(c => flips(b, c, ch).length), count = (b, ch) => b.split(ch).length - 1;
+  NG.othello = { START, flips, place, moves, count };
+
+  const disc = (x, y) => (x - 7) ** 2 + (y - 7) ** 2 < 49.5 && x < 15 && y < 15;
+  const STONE = {
+    b: NG.pxShape(15, 15, disc, (x, y) => (x === 4 && y >= 4 && y <= 6) || (y === 4 && x >= 4 && x <= 6) ? '#8d86ad' : x + y > 18 ? '#2b2740' : '#3d3858', '#0d0a16'),
+    w: NG.pxShape(15, 15, disc, (x, y) => x + y > 18 ? '#cfc6dc' : '#fffaf0', '#2a1f3d'),
+  };
+  const stoneIc = (k) => `<svg class="stn" viewBox="0 0 15 15" shape-rendering="crispEdges" aria-hidden="true">${STONE[k]}</svg>`;
+  const SZ = 18, W = N * SZ + 1;                                          // 한 칸 = 줄 1 + 안쪽 17
+  const BG = (() => {
+    let r = `<rect width="${W}" height="${W}" fill="#2f9460"/>`;
+    for (let c = 0; c < N * N; c++) if ((c % N + Math.floor(c / N)) % 2) r += `<rect x="${c % N * SZ}" y="${Math.floor(c / N) * SZ}" width="${SZ}" height="${SZ}" fill="#2a8957"/>`;
+    for (let i = 0; i <= N; i++) r += `<rect x="0" y="${i * SZ}" width="${W}" height="1" fill="#17573a"/><rect x="${i * SZ}" y="0" width="1" height="${W}" fill="#17573a"/>`;
+    for (const y of [2, 6]) for (const x of [2, 6]) r += `<rect x="${x * SZ - 1}" y="${y * SZ - 1}" width="3" height="3" fill="#17573a"/>`; return r;
+  })();
+  // 애니메이션은 수마다 한 번. 도중에 화면을 다시 그려도(내 수를 서버가 확인했을 때 등) 이어지게 시작 시각을 기억한다
+  let anKey = '', anAt = 0;
+  const board = (v, key, hint, ch) => {
+    let r = BG; const fl = v.fl || [], lx = v.last % N, ly = Math.floor(v.last / N);
+    if (anKey !== key) { anKey = key; anAt = performance.now(); }
+    const past = performance.now() - anAt, live = v.last >= 0 && past < 900;
+    for (let c = 0; c < N * N; c++) {
+      const g = `<g transform="translate(${c % N * SZ + 2} ${Math.floor(c / N) * SZ + 2})">`;
+      if (v.b[c] !== '.') {
+        const k = v.b[c], dist = Math.max(Math.abs(c % N - lx), Math.abs(Math.floor(c / N) - ly)), dl = `style="animation-delay:${Math.round((dist - 1) * 60 - past)}ms"`;
+        r += g + (live && fl.includes(c) ? `<g class="fo" ${dl}>${STONE[opp(k)]}</g><g class="fn" ${dl}>${STONE[k]}</g>` : STONE[k]) + (c === v.last ? '<rect x="6" y="6" width="3" height="3" fill="#ff4d8d"/>' : '') + '</g>';
+      } else if (hint && hint.includes(c)) r += `${g}<path d="M6 5h3v1h1v3h-1v1h-3v-1h-1v-3h1z" fill="${ch === 'b' ? '#120f1d' : '#fffaf0'}" opacity=".75"/></g>`;
+    }
+    return `<svg viewBox="0 0 ${W} ${W}" shape-rendering="crispEdges" aria-hidden="true">${r}</svg>`;
+  };
+  const col = (s, id) => id === s.first ? 'b' : 'w', view1 = (s) => ({ b: s.b, last: s.last, fl: NG.arr(s.fl) });
+  let passSeen = '';
+
+  const P = NG.duel({
+    game: GAME, turnSec: 30,
+    fresh: () => ({ b: START, last: -1, fl: null, cnt: 0, passed: '' }),
+    start: (b) => P.go(b),
+    host() {},
+    can: (s, id) => moves(s.b, col(s, id)).length > 0,
+    move(s, c) {
+      const ch = col(s, s.turn), foe = P.foe(s.turn, s); if (!(c >= 0 && c < N * N)) return false;
+      const fl = flips(s.b, c, ch); if (!fl.length) return false;
+      const b = place(s.b, c, ch, fl), patch = { b, last: c, fl, cnt: s.cnt + 1, passed: '' };
+      if (moves(b, opp(ch)).length) return P.next(s, patch);
+      if (moves(b, ch).length) return P.next(s, { ...patch, passed: foe }, true);          // 상대가 둘 곳이 없으면 한 번 더
+      const d = count(b, ch) - count(b, opp(ch)); P.finish(s, d > 0 ? s.turn : d < 0 ? foe : null, 'count', patch);
+    },
+    side: (s, id) => `${stoneIc(col(s, id))}<span>${t(col(s, id) === 'b' ? 'otB' : 'otW')}</span><b>${count(s.b, col(s, id))}</b>`,
+    why: (s) => { const n = [count(s.b, 'b'), count(s.b, 'w')].sort((x, y) => y - x); return t('otScore', n[0], n[1]); },
+    after: (view, s) => { const d = NG.el('div', 'bd8 off pxb'); d.innerHTML = board(view1(s), s.gid + '_' + s.cnt); view.appendChild(d); },
+    draw: {
+      run(view, acts, s) {
+        const ch = col(s, P.me), mine = P.pend(s), can = P.myTurn(s);
+        let v = view1(s), n = s.cnt; if (mine != null) { const fl = flips(s.b, mine, ch); v = { b: place(s.b, mine, ch, fl), last: mine, fl }; n++; }
+        P.vs(view, mine != null ? { ...s, b: v.b } : s);
+        const d = NG.el('div', 'bd8 pxb' + (can ? '' : ' off')); d.id = 'bd8'; d.innerHTML = board(v, s.gid + '_' + n, can ? moves(s.b, ch) : null, ch); view.appendChild(d);
+        d.addEventListener('click', (e) => {
+          const q = P.state; if (!P.myTurn(q)) return;
+          const r = d.getBoundingClientRect(), x = Math.floor((e.clientX - r.left) / r.width * N), y = Math.floor((e.clientY - r.top) / r.height * N), c = y * N + x;
+          if (x < 0 || y < 0 || x >= N || y >= N || q.b[c] !== '.') return;
+          if (!flips(q.b, c, ch).length) return NG.toast(t('otNo'), 1800);
+          P.send(c);
+        });
+        P.turnMsg(acts, s, s.passed && s.passed !== P.me ? t('otAgain') : t('otPick'));
+      },
+    },
+    tick(s) { const k = s.gid + '_' + s.cnt; if (s.phase === 'run' && s.passed && passSeen !== k) { passSeen = k; NG.toast(t('otPass', P.name(s.passed)), 2400); } },
+    ended(s) {
+      if (!NG.Badge) return; const w = s.win === P.me, f = s.why === 'count', ch = col(s, P.me);
+      NG.Badge.run({ t_plays: 1, t_wins: w, t_big: w && f && count(s.b, ch) >= 50, t_corner: w && f && CORNER.every(c => s.b[c] === ch), t_tie: f && !s.win && count(s.b, ch) === 32 });
+    },
+  });
+})();
+</script>
+</body>
+</html>

@@ -74,6 +74,11 @@
       info: { time: { ko: '약 5~10분', ja: '約5〜10分' }, rules: {
         ko: ['번갈아 돌을 놓아서 먼저 다섯 개를 이으면 이겨요.', '한 수에 30초! 3번 연속 넘기면 져요.', '열린 3을 한 번에 두 개 만드는 3-3은 둘 수 없어요.'],
         ja: ['交互に石を置いて、先に5つ並べた方の勝ちです。', '1手30秒！3回連続で時間切れになると負けです。', '一手で「三」を2つ作る三々は禁じ手です。'] } } },
+    { id: 'othello', type: 'duel', page: 'othello.html', icon: 'othello', bg: '#1d5a3c', min: 2, max: 2, anyLang: true, name: { ko: '오델로', ja: 'オセロ' },
+      desc: { ko: '상대 돌을 끼워서 내 색으로 뒤집어라!', ja: '相手の石をはさんで自分の色にひっくり返せ！' }, rank: { field: 'wins', label: { ko: '승리', ja: '勝利' } },
+      info: { time: { ko: '약 5~10분', ja: '約5〜10分' }, rules: {
+        ko: ['상대 돌을 내 돌 사이에 끼우면 내 색으로 뒤집혀요.', '점이 있는 칸에만 둘 수 있고, 둘 곳이 없으면 자동으로 넘어가요.', '둘 다 둘 곳이 없으면 끝! 돌이 많은 쪽이 이겨요.'],
+        ja: ['相手の石を自分の石ではさむと、自分の色に裏返ります。', '点のあるマスにだけ置けます。置けないときは自動でパス。', 'どちらも置けなくなったら終了！石が多い方の勝ちです。'] } } },
     { id: 'appleduel', type: 'duel', page: 'appleduel.html', icon: 'appleduel', bg: '#3a2a5e', min: 2, max: 2, anyLang: true, name: { ko: '사과게임 대결', ja: 'りんご対決' },
       desc: { ko: '같은 판에서 누가 더 많이 지울까?', ja: '同じ盤面で多く消した方の勝ち！' }, rank: { field: 'wins', label: { ko: '승리', ja: '勝利' } },
       info: { time: { ko: '90초', ja: '90秒' }, rules: {
@@ -275,6 +280,7 @@
   const ICONS = {
     vs: ['kkk..........kkk', 'kwwk........kwwk', 'kwswk......kwswk', '.kwswk....kwswk.', '..kwswk..kwswk..', '...kwswkkwswk...', '....kwswwswk....', '.....kwsswk.....', '.....kswwsk.....', '.k..kswkkwsk..k.', 'kykkswk..kwskkyk', '.kyykk....kkyyk.', '..kyyk....kyyk..', '.kbkkyk..kykkbk.', 'kbk..kk..kk..kbk', '.k............k.'],
     omok: ['kkkkkkkkkkkkkkkk', 'knnkkkkkbnnnnbnk', 'knkxxxxxknnnnbnk', 'kkxsxxxxxkbbbbbk', 'kkxxxxxxxknnnbnk', 'kkxxxxxxxknnnbnk', 'kkxxxxxxkkkkkbnk', 'kkxxxxxkwwwwwknk', 'kbkxxxkwwwwwwwkk', 'knnkkkkwwwwwwwkk', 'knnbnnkwwwwwwckk', 'knnbnnkwwwwwcckk', 'knnbnnkwwwwccckk', 'kbbbbbbkwwccckbk', 'knnbnnnnkkkkkbnk', 'kkkkkkkkkkkkkkkk'],
+    othello: ['kkkkkkkkkkkkkkkk', 'kmxxxxmkkmwwwwmk', 'kxsxxxxkkwwwwwwk', 'kxxxxxxkkwwwwwwk', 'kxxxxxxkkwwwwwwk', 'kxxxxxxkkwwwwwck', 'kmxxxxmkkmwwccmk', 'kkkkkkkkkkkkkkkk', 'kkkkkkkkkkkkkkkk', 'kmwwwwmkkmxxxxmk', 'kwwwwwwkkxsxxxxk', 'kwwwwwwkkxxxxxxk', 'kwwwwwwkkxxxxxxk', 'kwwwwwckkxxxxxxk', 'kmwwccmkkmxxxxmk', 'kkkkkkkkkkkkkkkk'],
     appleduel: ['..........k.....', '.........kbk....', '....kkkkkkkkkk..', '...krrrrkkmmmmk.', '..krwwrrkkmmmmmk', '..krwrrrkkmmmmmk', '..krrrrrkkmmmmmk', '..krrrrrkkmmmmmk', '..krrrrrkkmmmmmk', '..krrrrrkkmmmmmk', '..krrrrrkkmmmmmk', '...krrrrkkmmmmk.', '...krrrrkkmmmmk.', '....krrrkkmmmk..', '.....kkkkkkkk...', '................'],
     baseball: ['.....kkkkkk.....', '...kkwwwwwwkk...', '..kwwwwwwwwwwk..', '.krrwwwwwwwwrrk.', '.kwwrwwwwwwrwwk.', 'kwwwwrwwwwrwwwwk', 'kwwwrrwwwwrrwwwk', 'kwwwwrwwwwrwwwwk', 'kwwwwrwwwwrwwwwk', 'kwwwrrwwwwrrwwsk', 'kwwwwrwwwwrwwwsk', '.kwwrwwwwwwrwsk.', '.krrwwwwwwwwrrk.', '..kwwwwwwwwssk..', '...kksssssskk...', '.....kkkkkk.....'],
     ship: ['................', '.......kk.......', '.......krrk.....', '.......krrrk....', '.......kkkk.....', '.......kk.......', '....kkkkkkk.....', '....kwgwgwk.....', '.kkkkwwwwwkkkkk.', '.kssssssssssssk.', '.kwwwwwwwwwwwwk.', '..krrrrrrrrrrk..', '..kkkkkkkkkkkk..', 'gggggggggggggggg', 'guugggguuggggguu', 'gggggggggggggggg'],
