@@ -33,7 +33,8 @@
   .hud .ms { justify-self: end; font-size: 13px; color: var(--muted); }
   .hud .ms b { color: var(--pink); font-size: 18px; }
   .hud .pen { color: var(--pink); font-weight: 700; animation: pop .2s steps(2); }
-  .board { display: grid; grid-template-columns: repeat(5, 1fr); gap: 7px; width: 100%; aspect-ratio: 1; padding: 8px; background: var(--panel); --bc: var(--ink); --dc: var(--ink); --dp: 6px; touch-action: none; }
+  .board { margin: 0; position: static;   /* common.css의 폰용 .board(Draw Mind 그림판) 여백을 받지 않게 */
+    display: grid; grid-template-columns: repeat(5, 1fr); gap: 7px; width: 100%; aspect-ratio: 1; padding: 8px; background: var(--panel); --bc: var(--ink); --dc: var(--ink); --dp: 6px; touch-action: none; }
   .cell { display: flex; align-items: center; justify-content: center; background: var(--panel2); color: #fff; font-weight: 700; font-size: clamp(20px, 7.5vw, 34px); font-variant-numeric: tabular-nums;
     box-shadow: inset 0 -4px 0 rgba(0,0,0,.35); cursor: pointer; min-height: 44px; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
   .cell.done { background: var(--mint); color: var(--ink); opacity: .35; box-shadow: none; }

@@ -146,7 +146,7 @@
       waitFriends: '친구를 기다리는 중…', ready: '준비 완료!',
       shareCode: (c) => `친구에게 방 코드 「${c}」를 알려주세요. 노란 코드를 누르면 복사돼요.`,
       pressStart: '위의 「게임 시작!」 버튼을 누르세요.', waitHost: (h) => `방장(${h})이 시작하길 기다리는 중…`,
-      stop: '게임 중단', stopConfirm: '정말 중단? (한 번 더)', stopped: '── 방장이 게임을 중단했어요 ──',
+      stop: '게임 중단', menu: '메뉴', roomCode: '방 코드', stopConfirm: '정말 중단? (한 번 더)', stopped: '── 방장이 게임을 중단했어요 ──',
       winner: (n) => `🏆 우승: ${n}`, pts: (n) => `${n}점`, ranks: ['🥇', '🥈', '🥉'], phChat: '정답 · 채팅', sendFail: '전송 실패',
       needMin: (n) => `${n}명 이상 모이면 시작할 수 있어요.`,
       online: '온라인', onlineTitle: '접속 중', inGame: (g) => `${g} 중`, more: (n) => `+${n}명 더 보기`, less: '접기', joinThis: '이 방으로 →',
@@ -171,7 +171,7 @@
       waitFriends: '友達を待っています…', ready: '準備OK！',
       shareCode: (c) => `友達に部屋コード「${c}」を教えてください。黄色いコードを押すとコピーできます。`,
       pressStart: '上の「ゲーム開始！」を押してください。', waitHost: (h) => `ホスト(${h})の開始を待っています…`,
-      stop: 'ゲーム中断', stopConfirm: '本当に中断？(もう一度)', stopped: '── ホストがゲームを中断しました ──',
+      stop: 'ゲーム中断', menu: 'メニュー', roomCode: '部屋コード', stopConfirm: '本当に中断？(もう一度)', stopped: '── ホストがゲームを中断しました ──',
       winner: (n) => `🏆 優勝: ${n}`, pts: (n) => `${n}点`, ranks: ['🥇', '🥈', '🥉'], phChat: '回答・チャット', sendFail: '送信失敗',
       needMin: (n) => `${n}人以上集まると開始できます。`,
       online: 'オンライン', onlineTitle: '接続中', inGame: (g) => `${g}中`, more: (n) => `+${n}人をもっと見る`, less: '閉じる', joinThis: 'この部屋へ →',
@@ -649,6 +649,40 @@
       if (at && at !== seen) { seen = at; if (Math.abs(NG.now() - at) < 10000) { NG.toast(NG.t('stopped').replace(/─/g, '').trim()); NG.addMsg('sys', '', NG.t('stopped')); if (onStopped) onStopped(); } }
       paint();
     } };
+  };
+  // 폰(760px 이하)에서 게임 중일 때 상단바 버튼을 '메뉴' 안으로 옮겨 한 줄로 만든다.
+  //   const menu = NG.topMenu({ tools: ['voiceBtn'] });  render()마다 menu.sync(게임 중인지)
+  //   버튼을 새로 만들지 않고 #codeChip · tools · #stopBtn · #leaveBtn을 옮기므로 동작은 그대로. PC나 대기실에서는 제자리로 돌아온다.
+  NG.topMenu = ({ tools = [] } = {}) => {
+    const $ = (id) => document.getElementById(id), top = document.querySelector('.top'), phone = matchMedia('(max-width: 760px)');
+    const marks = ['codeChip', ...tools, 'stopBtn', 'leaveBtn'].map(id => { const el = $(id), mark = document.createComment(id); el.before(mark); return [el, mark]; });
+    const wrap = NG.el('div', 'tmenu hidden'), btn = NG.el('button', 'btn-ghost', NG.t('menu')), box = NG.el('div', 'card tmenu-box hidden');
+    const code = NG.el('div', 'tmenu-row'), row = NG.el('div', 'tmenu-row'); code.appendChild(NG.el('span', '', NG.t('roomCode')));
+    btn.type = 'button'; btn.setAttribute('aria-expanded', 'false'); box.appendChild(code); if (tools.length) box.appendChild(row); wrap.append(btn, box); top.appendChild(wrap);
+    const open = (on) => { box.classList.toggle('hidden', !on); btn.setAttribute('aria-expanded', String(on)); };
+    let playing = false;
+    const place = () => {
+      const on = phone.matches && playing;
+      for (const [el, mark] of marks) {
+        const to = !on ? null : el.id === 'codeChip' ? code : tools.includes(el.id) ? row : box;
+        if (to ? el.parentNode !== to : el.previousSibling !== mark) { if (to) to.appendChild(el); else mark.after(el); }
+      }
+      top.classList.toggle('inmenu', on); wrap.classList.toggle('hidden', !on); if (!on) open(false);
+    };
+    btn.addEventListener('click', () => open(box.classList.contains('hidden')));
+    document.addEventListener('pointerdown', (e) => { if (!wrap.contains(e.target)) open(false); });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') open(false); });
+    phone.addEventListener('change', place);
+    return { sync(on) { if (on !== playing) { playing = on; place(); } } };
+  };
+  // 폰에서 키보드가 열렸는지 알려 준다. 화면 자체가 줄어드는 브라우저도 있어서, 같은 폭에서 본 가장 큰 높이와 비교한다.
+  NG.watchKeyboard = (fn) => {
+    const vv = window.visualViewport; let w = 0, base = 0, was = false;
+    const check = () => {
+      const h = vv ? vv.height * (vv.scale || 1) : innerHeight; if (innerWidth !== w) { w = innerWidth; base = 0; } base = Math.max(base, h, innerHeight);
+      const on = innerWidth <= 760 && base - h > 150; if (on !== was) { was = on; fn(on); }
+    };
+    addEventListener('resize', check); if (vv) vv.addEventListener('resize', check); check();
   };
   // 모바일: 무대(stage) 크기 조정.
   // 크기는 '상태가 바뀔 때만' 다시 계산한다 → 키보드 열림/닫힘, 화면 폭(회전) 변경, (게임 중이 아닐 때) 상단바 높이 변화.

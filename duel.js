@@ -23,7 +23,12 @@
   .duo { display: flex; align-items: center; justify-content: center; gap: 18px; } .duo .px { margin: 0; }
   .rsn { font-size: 14px; color: var(--text); line-height: 1.6; word-break: keep-all; text-wrap: balance; }
   .tally { display: flex; align-items: center; justify-content: center; gap: 10px; font-size: 14px; font-weight: 700; max-width: 100%; } .tally span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .tally b { font-size: 24px; color: var(--yellow); white-space: nowrap; }
-  .acts:empty { display: none; }`;
+  .acts:empty { display: none; }
+  /* 아이폰 SE처럼 높이가 낮은 폰: 판이 잘리지 않게 위아래를 줄인다 */
+  @media (max-height: 640px) and (max-width: 639px) {
+    .wrap { gap: 11px !important; padding-top: 11px !important; padding-bottom: 6px !important; } .vs { padding: 4px 10px 9px; gap: 6px; } .vs .p { padding: 3px 5px; } .vs .p > .px, .vs .p > .px svg { width: 32px !important; height: 32px !important; }
+    .acts { padding-top: 8px; padding-bottom: calc(9px + env(safe-area-inset-bottom)); } .acts .msg2 { padding: 4px; }
+  }`;
   const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
   NG.addT({
     ko: { duMy: '내 차례예요', duFoe: (n) => `${n}님 차례예요`, duWin: (n) => `${n} 승리!`, duDraw: '무승부!', duQuit: (n) => `${n}님이 나가서 이겼어요`, duTime: (n) => `${n}님이 시간을 3번 연속 넘겼어요`, duResign: (n) => `${n}님이 기권했어요`, duSkip: '시간이 지나서 차례가 넘어갔어요', duNow: '차례', duSend: '보내는 중…', duFirst: (n) => `${n}님이 먼저 시작해요` },
