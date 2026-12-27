@@ -664,6 +664,7 @@
     const sync = (force) => {
       try {
         const top = document.querySelector('.top'); if (!top) return;
+        document.body.classList.toggle('kb', innerWidth <= 760 && !!window.visualViewport && (probe.offsetHeight || innerHeight) - window.visualViewport.height > 150);   // 키보드 열림 (CSS용)
         const toph = top.offsetHeight;
         document.documentElement.style.setProperty('--toph', toph + 'px');
         if (innerWidth > 760) { document.documentElement.style.removeProperty('--cvh'); last = null; return; }

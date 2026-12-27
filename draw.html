@@ -24,16 +24,30 @@
   @keyframes flip { 0% { transform: rotateX(90deg); opacity: 0; } 60% { transform: rotateX(-15deg); opacity: 1; } 100% { transform: rotateX(0); } }
   .word .meta { font-size: 12px; color: var(--muted); font-weight: 700; letter-spacing: 0; margin-left: 6px; padding: 4px 8px; background: var(--panel2); }
   @media (max-width: 760px) {
-    .word .box { width: 30px; height: 38px; font-size: 18px; } .word { gap: 9px; }
+    .word .box { flex: 0 1 30px; min-width: 0; height: 38px; font-size: 18px; } .word { gap: 9px; }
+    /* 힌트는 늘 한 줄: 글자가 많으면 칸을 좁힌다 */
+    .top .word { flex-wrap: nowrap; min-width: 0; }
+    .word.long { gap: 7px; } .word.long .box { font-size: 14px; }
+    .word .meta { flex-shrink: 0; margin-left: 0; white-space: nowrap; } .word .meta .n { display: none; }
     /* 힌트 칸은 항상 자기 줄을 차지 → 힌트가 나타나도 상단바 높이가 안 바뀜 */
     /* 그리는 사람: 정답 입력칸을 숨기고(최근 채팅 2줄만 남김) 그림판을 크게 */
     body.can-draw .quick form { display: none; }
     body.can-draw .quick { padding: 6px 10px; gap: 4px; }
     body.can-draw .quick:has(.qlog:empty) { display: none; }
-    /* 게임 중: 상단바에서 덜 중요한 것 숨겨 줄 수를 줄임 */
-    body.playing #langBadge, body.playing #status { display: none; }
-    body.playing .top { gap: 5px; }
-    .top .word { order: 20; flex: 0 0 100%; min-height: 46px; justify-content: center; font-size: 16px; }
+    /* 상단바: 대기실은 한 줄(이름·코드·나가기), 게임 중은 두 줄(라운드·타이머·메뉴 / 제시어).
+       나머지 버튼은 place()가 메뉴나 가운데 판으로 옮긴다 */
+    .top .logo-t, #langBadge, #status.on { display: none; }
+    body:not(.playing) #roundPill, body:not(.playing) #timer, body:not(.playing) .top .word { display: none; }
+    body.playing .top h1 { display: none; }
+    .top button { margin-bottom: 0; }
+    #roundPill { display: block; max-width: calc(100vw - 236px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .top .word { order: 20; flex: 0 0 100%; min-height: 44px; justify-content: center; font-size: 16px; }
+    /* 게임 중 키보드가 열리면: 상단바는 타이머와 힌트 한 줄, 최근 채팅도 한 줄 → 그림과 입력칸이 같이 보이게 */
+    body.playing.kb .top .logo, body.playing.kb #roundPill, body.playing.kb #menuWrap, body.playing.kb .top .grow { display: none; }
+    body.playing.kb .top .word { flex: 1 1 0; min-width: 0; } body.playing.kb .word .meta .lv { display: none; }
+    body.playing.kb .top { padding-bottom: 4px; padding-top: max(4px, env(safe-area-inset-top)); }
+    body.playing.kb .quick { padding: 8px 10px; gap: 6px; }
+    body.playing.kb .qlog .msg:not(:last-child) { display: none; }
   }
   /* 그리는 사람: 그림판 위에서는 스크롤·확대·당겨서 새로고침이 일어나지 않게 */
   body.can-draw .stage, body.can-draw canvas#cv { touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
@@ -41,6 +55,7 @@
 
   canvas#cv { width: 100%; height: 100%; display: block; touch-action: none; }
   .tools { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; justify-content: center; }
+  #zoomBtn { position: absolute; right: 8px; top: 8px; margin: 0; padding: 6px 10px; font-size: 12px; opacity: .9; }
   .tools:empty { display: none; }
   .tools { gap: 12px; padding: 3px; }
   .swatch { width: 32px; height: 32px; cursor: pointer; box-shadow: 0 -3px 0 0 var(--ink), 0 3px 0 0 var(--ink), -3px 0 0 0 var(--ink), 3px 0 0 0 var(--ink); }
@@ -48,12 +63,30 @@
   .size { width: 38px; height: 38px; background: var(--panel2); display: flex; align-items: center; justify-content: center; cursor: pointer; box-shadow: 0 -3px 0 0 var(--ink), 0 3px 0 0 var(--ink), -3px 0 0 0 var(--ink), 3px 0 0 0 var(--ink); }
   .size.on { box-shadow: 0 -3px 0 0 #fff, 0 3px 0 0 #fff, -3px 0 0 0 #fff, 3px 0 0 0 #fff; }
   .size i { display: block; background: #fff; }
+  /* 폰: 색 9개 한 줄 + 굵기 3개·전체 지우기 한 줄로 고정 */
+  @media (max-width: 760px) {
+    .tools { display: grid; grid-template-columns: repeat(36, minmax(0, 1fr)); gap: 10px 0; }
+    .tools > * { margin: 0 4px; }
+    .swatch { grid-column: span 4; width: auto; height: 40px; }
+    .size { grid-column: span 6; width: auto; height: 44px; }
+    .tools button { grid-column: span 18; justify-content: center; padding: 8px; }
+  }
+  /* 폰 전용: 게임 중 메뉴, 가운데 판의 시간·시작 버튼 */
+  #menuWrap { position: relative; z-index: 2; }
+  #menuBtn { padding: 8px 12px; font-size: 13px; }
+  #menu { position: absolute; right: 0; top: calc(100% + 12px); width: 190px; padding: 14px; display: flex; flex-direction: column; gap: 14px; }
+  #menu .row { display: flex; align-items: center; justify-content: space-between; font-size: 13px; color: var(--muted); }
+  #menu .code-chip { padding: 9px 12px; font-size: 15px; }
+  #menu button { width: 100%; min-height: 44px; }
+  .setrow { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 14px; position: sticky; bottom: 0; padding: 8px 3px 6px; }
+  .setrow:not(:has(> :not(.hidden))) { display: none; }
+  .setrow .pill { min-height: 44px; }
   .pick { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 8px; width: 100%; max-width: 520px; }
   .pick { gap: 14px; padding: 3px; }
   .pick button { background: var(--panel2); padding: 12px 10px; font-size: 16px; display: flex; flex-direction: column; gap: 3px; align-items: center; min-width: 0; }
   .pick button span { word-break: keep-all; line-height: 1.25; }
   @media (hover: hover) { .pick button:hover { --bc: var(--yellow); } }
-  .pick button small { font-size: 12px; font-weight: 700; }
+  .pick button small { font-size: 12px; font-weight: 700; word-break: keep-all; text-wrap: balance; }
   .lv0 small { color: var(--mint); } .lv1 small { color: var(--yellow); } .lv2 small { color: var(--pink); }
   @media (max-width: 760px) {
     .pick { gap: 10px; margin-top: 4px; } .pick button { padding: 8px 6px; font-size: 14px; gap: 1px; min-height: 0; } .pick button small { font-size: 12px; }
@@ -79,11 +112,13 @@
   <button class="btn-main hidden" id="startBtn" style="padding:8px 16px;font-size:16px"></button>
   <button class="btn-danger hidden" id="stopBtn" style="padding:8px 12px;font-size:13px"></button>
   <button class="btn-ghost" id="leaveBtn" style="padding:8px 12px;font-size:13px" data-t="leave"></button>
+  <div id="menuWrap" class="hidden"><button class="btn-ghost" id="menuBtn" aria-expanded="false" aria-controls="menu" data-t="menu"></button>
+    <div class="card hidden" id="menu"><div class="row" id="menuCode"><span data-t="roomCode"></span></div></div></div>
 </div>
 
 <div class="main">
   <div class="board">
-    <div class="stage white"><canvas id="cv" width="800" height="600"></canvas><div class="banner" id="banner"><h2></h2><p id="bannerText"></p></div></div>
+    <div class="stage white"><canvas id="cv" width="800" height="600"></canvas><button class="btn-ghost hidden" id="zoomBtn"></button><div class="banner" id="banner"><h2></h2><p id="bannerText"></p><div class="setrow" id="setrow"></div></div></div>
     <div class="tools" id="tools"></div>
     <div class="quick card" id="quick">
       <div class="qlog" id="qlog"></div>
@@ -106,11 +141,13 @@
     ko: { round: (r, t, d) => `${r}/${t} 라운드 · ✏️ ${d}`, picking: '제시어 고르는 중…', answerTag: '정답!', drawing: '그리는 중',
       pickTitle: '✏️ 그릴 제시어를 고르세요!', pickNote: (s) => `${s}초 안에 고르지 않으면 첫 번째로 자동 선택돼요`, pickingBy: (d) => `✏️ ${d}님이 제시어를 고르는 중…`, pleaseWait: '잠시만 기다려 주세요!',
       correctBy: (n) => `🎉 ${n}님 정답!`, timeUp: '⏰ 시간 초과!', turn: (r, n) => `── ${r}라운드: ${n}님 차례 ──`, close: '(아깝다!)', noHint: '그리는 사람은 정답을 말할 수 없어요 🤫',
-      phNoHint: '그리는 중엔 힌트 금지!', phAnswer: '정답 입력 · 채팅', clear: '🧹 전체 지우기', chars: (n) => `${n}글자`, levels: ['쉬움', '보통', '어려움'] },
+      phNoHint: '그리는 중엔 힌트 금지!', phAnswer: '정답 입력 · 채팅', clear: '🧹 전체 지우기', chars: (n) => `${n}글자`, levels: ['쉬움', '보통', '어려움'],
+      menu: '메뉴', zoomReset: '전체 보기', roomCode: '방 코드', roundShort: (r, t, d) => `${r}/${t} ✏️ ${d}`, setTime: '시간을 정하고 시작하세요!' },
     ja: { round: (r, t, d) => `${r}/${t} ラウンド · ✏️ ${d}`, picking: 'お題を選んでいます…', answerTag: '正解！', drawing: '描き中',
       pickTitle: '✏️ 描くお題を選んでください！', pickNote: (s) => `${s}秒以内に選ばないと最初のお題が自動で選ばれます`, pickingBy: (d) => `✏️ ${d}さんがお題を選んでいます…`, pleaseWait: '少々お待ちください！',
       correctBy: (n) => `🎉 ${n}さん正解！`, timeUp: '⏰ 時間切れ！', turn: (r, n) => `── ラウンド${r}: ${n}さんの番 ──`, close: '(おしい！)', noHint: '描く人は答えを言えません 🤫',
-      phNoHint: '描いている間はヒント禁止！', phAnswer: '回答を入力・チャット', clear: '🧹 全部消す', chars: (n) => `${n}文字`, levels: ['かんたん', 'ふつう', 'むずかしい'] },
+      phNoHint: '描いている間はヒント禁止！', phAnswer: '回答を入力・チャット', clear: '🧹 全部消す', chars: (n) => `${n}文字`, levels: ['かんたん', 'ふつう', 'むずかしい'],
+      menu: 'メニュー', zoomReset: '全体を見る', roomCode: '部屋コード', roundShort: (r, t, d) => `${r}/${t} ✏️ ${d}`, setTime: '時間を決めて始めましょう！' },
   });
   const $ = (id) => document.getElementById(id), t = NG.t, norm = NG.norm;
   const GAME = 'draw';
@@ -197,8 +234,55 @@
         '歴史・神話': '黒船|くろふね,織田信長|おだのぶなが|信長,桃太郎|ももたろう,ロビンフッド,クレオパトラ,ナポレオン,トロイの木馬|とろいのもくば,ゼウス,メデューサ,パンドラの箱|ぱんどらのはこ,ノアの箱舟|のあのはこぶね|ノアの方舟,アーサー王|あーさーおう,騎士|きし|ナイト,剣闘士|けんとうし|グラディエーター,バイキング,侍|さむらい|サムライ,新選組|しんせんぐみ|新撰組,産業革命|さんぎょうかくめい,月面着陸|げつめんちゃくりく,タイタニック' },
     ],
   };
+  // ───── 추가 제시어 (v4). 형식은 위와 같고 항상 쉼표로 나눈다
+  const MORE2 = {
+    ko: [
+      { '동물': '곰,늑대,여우,너구리,고슴도치,하마,코뿔소,타조,공작새,앵무새,까마귀,독수리,백조,오징어,꽃게,새우,불가사리,복어,잠자리,매미,무당벌레,지렁이,두더지,판다,낙타',
+        '음식': '국수,돈가스,탕수육,짜장면,삼계탕,호떡,식빵,푸딩,마카롱,꼬치,와플,팬케이크,군고구마,컵라면,팥빙수',
+        '사물': '베개,이불,숟가락,젓가락,냄비,프라이팬,주전자,빗자루,휴지,비누,수건,드라이버,톱,못,달력,액자,꽃병,손전등,배낭,돗자리',
+        '자연': '파도,모래사장,소나무,단풍,새싹,이슬,안개,눈송이,절벽,언덕',
+        '탈것': '요트,트랙터,굴착기,스쿠터,모노레일,외발자전거,마차,낙하산',
+        '과일·채소': '배추,무,파,콩,밤,블루베리,망고,코코넛,자두,가지,시금치,피망',
+        '몸·옷': '눈썹,혀,배꼽,무릎,발가락,잠옷,수영복,장화,슬리퍼,구두,앞치마,벨트,귀걸이,마스크' },
+      { '장소': '빵집,꽃집,스키장,미술관,소방서,경찰서,서점,카페,찜질방,옥상,엘리베이터,골목길,주차장,무인도',
+        '행동': '하이파이브,기지개,물 마시기,사진 찍기,코 골기,방귀,머리 감기,손톱 깎기,설거지,세차,캠핑,벌서기,뽀뽀,까치발,업어주기',
+        '캐릭터': '저승사자,구미호,늑대인간,눈의 여왕,백설공주,신데렐라,피노키오,흥부,심청이,홍길동,선녀,프랑켄슈타인,큐피드,난쟁이',
+        '직업·사물': '아나운서,마술사,발레리나,우체부,바리스타,과학자,건축가,수의사,목수,지휘자,바이올린,트럼펫,하모니카,실로폰,전기톱,계산기,나침반,확성기,자판기,에스컬레이터',
+        '스포츠': '줄타기,승마,하키,럭비,당구,스노보드,봅슬레이,멀리뛰기,높이뛰기,장대높이뛰기,레슬링,암벽등반',
+        '감정·상태': '설렘,외로움,억울함,어지러움,배부름,멍때리기,부러움',
+        '학교·회사': '책가방,필통,지우개,성적표,교장 선생님,쉬는 시간,벌점,회식,사원증,복사기,월요일 아침,낮잠,짝꿍',
+        '놀이·취미': '구슬치기,제기차기,말뚝박기,비행기 접기,인형 뽑기,롤러코스터,회전목마,트램펄린,모래성,물총싸움,마피아 게임,다트' },
+      { '추상·개념': '우정,꿈,기억,시간,희망,소문,권태기,흑역사,잔소리,자기소개,첫인상,버킷리스트',
+        '과학·세계': '원자,세포,나이테,신기루,북극성,은하수,혜성,무선충전,드론,인공위성,잠복기,산성비',
+        '명소·문화': '자금성,빅벤,마추픽추,에베레스트,첨성대,불국사,석굴암,한라산,돌하르방,탈춤,사물놀이,세배,돌잔치,송편,벚꽃축제',
+        '상황': '소매치기,길막,배달 사고,폰 액정 파손,와이파이 끊김,양다리,고백 거절,무단횡단,줄 서기,지하철 졸음,배터리 부족,충전기 분실,엘리베이터 고장',
+        '역사·신화': '이순신,고인돌,호랑이와 곶감,견우와 직녀,선녀와 나무꾼,토끼와 거북이,콩쥐팥쥐,금도끼 은도끼,빗살무늬 토기,포세이돈,인어 동상,스파르타,잔 다르크,콜럼버스' },
+    ],
+    ja: [
+      { '動物': 'クマ|くま|熊,オオカミ|おおかみ|狼,キツネ|きつね|狐,タヌキ|たぬき|狸,ハリネズミ,カバ,サイ,ダチョウ,クジャク,オウム|おうむ|インコ,カラス|からす|烏,ワシ|わし|鷲|タカ,白鳥|はくちょう,イカ|いか,カニ|かに|蟹,エビ|えび|海老,ヒトデ,フグ,トンボ,セミ,てんとう虫|てんとうむし,ミミズ,モグラ,ラクダ,カブトムシ',
+        '食べ物': 'うどん,とんかつ,おでん,カップラーメン|かっぷらーめん|カップ麺|カップめん,食パン|しょくぱん,団子|だんご,マカロン,焼き鳥|やきとり,ワッフル,ホットケーキ|ほっとけーき|パンケーキ,焼き芋|やきいも,かき氷|かきごおり,納豆|なっとう,おせんべい|おせんべい|せんべい|煎餅,オムライス',
+        '物': '枕|まくら,布団|ふとん,スプーン,お箸|おはし|箸|はし,鍋|なべ,フライパン,やかん|やかん|ケトル,ほうき|ほうき|箒,トイレットペーパー,石鹸|せっけん,タオル,ドライバー,のこぎり|のこぎり|ノコギリ,カレンダー,額縁|がくぶち,花瓶|かびん,懐中電灯|かいちゅうでんとう|ライト,リュック|りゅっく|リュックサック,画びょう|がびょう|画鋲,うちわ',
+        '自然': '波|なみ,砂浜|すなはま,松|まつ,紅葉|もみじ|こうよう,芽|め|新芽,霧|きり,雪の結晶|ゆきのけっしょう,崖|がけ,丘|おか,竹|たけ',
+        '乗り物': 'ヨット,トラクター,ショベルカー,スクーター,モノレール,一輪車|いちりんしゃ,馬車|ばしゃ,パラシュート,新幹線|しんかんせん,人力車|じんりきしゃ',
+        '果物・野菜': '白菜|はくさい,大根|だいこん,ネギ|ねぎ|葱,枝豆|えだまめ,栗|くり,ブルーベリー,マンゴー,ココナッツ,ナス|なす|茄子,ピーマン,タケノコ|たけのこ|筍',
+        '体・服': '舌|した|べろ,おへそ|おへそ|へそ,膝|ひざ,鼻|はな,パジャマ,水着|みずぎ,長靴|ながぐつ,スリッパ,ハイヒール,エプロン,ベルト,イヤリング|いやりんぐ|ピアス,マスク' },
+      { '場所': 'パン屋|ぱんや,花屋|はなや,スキー場|すきーじょう,美術館|びじゅつかん,消防署|しょうぼうしょ,交番|こうばん|警察署,本屋|ほんや,カフェ|かふぇ|喫茶店,屋上|おくじょう,エレベーター,駐車場|ちゅうしゃじょう,無人島|むじんとう,神社|じんじゃ,回転寿司|かいてんずし',
+        '動作': 'ハイタッチ,背伸び|せのび,写真を撮る|しゃしんをとる,いびき,おなら,爪切り|つめきり,皿洗い|さらあらい,洗車|せんしゃ,キャンプ,キス|きす|ちゅー,おんぶ,土下座|どげざ,お辞儀|おじぎ,居眠り|いねむり',
+        'キャラ': '死神|しにがみ,狼男|おおかみおとこ,白雪姫|しらゆきひめ,シンデレラ,ピノキオ,かぐや姫|かぐやひめ,金太郎|きんたろう,浦島太郎|うらしまたろう,河童|かっぱ,天狗|てんぐ,雪女|ゆきおんな,キューピッド,小人|こびと,だるま',
+        '職業・物': 'アナウンサー,マジシャン|まじしゃん|手品師,バレリーナ,バリスタ,科学者|かがくしゃ,獣医|じゅうい,大工|だいく,指揮者|しきしゃ,バイオリン,トランペット,ハーモニカ,木琴|もっきん,電卓|でんたく,方位磁石|ほういじしゃく|コンパス,メガホン,自動販売機|じどうはんばいき|自販機,エスカレーター,太鼓|たいこ',
+        'スポーツ': '乗馬|じょうば,ホッケー,ラグビー,ビリヤード,スノーボード,ボブスレー,走り幅跳び|はしりはばとび,走り高跳び|はしりたかとび,棒高跳び|ぼうたかとび,レスリング,ボルダリング',
+        '気持ち': 'ドキドキ,寂しい|さびしい|さみしい,めまい,満腹|まんぷく,ぼーっとする,羨ましい|うらやましい,感動|かんどう',
+        '学校・会社': 'ランドセル,筆箱|ふでばこ,消しゴム|けしごむ,通知表|つうちひょう|成績表,校長先生|こうちょうせんせい,上履き|うわばき,飲み会|のみかい,社員証|しゃいんしょう,コピー機|こぴーき,昼寝|ひるね,跳び箱|とびばこ,修正テープ|しゅうせいてーぷ',
+        '遊び・趣味': 'おはじき,紙飛行機|かみひこうき,クレーンゲーム|くれーんげーむ|UFOキャッチャー,ジェットコースター,メリーゴーランド,観覧車|かんらんしゃ,トランポリン,砂のお城|すなのおしろ,水鉄砲|みずでっぽう,ダーツ,スイカ割り|すいかわり,だるまさんがころんだ,将棋|しょうぎ,福笑い|ふくわらい' },
+      { '抽象': '友情|ゆうじょう,夢|ゆめ,記憶|きおく,時間|じかん,希望|きぼう,噂|うわさ,黒歴史|くろれきし,小言|こごと|説教,自己紹介|じこしょうかい,第一印象|だいいちいんしょう,反抗期|はんこうき',
+        '科学・世界': '原子|げんし,細胞|さいぼう,年輪|ねんりん,蜃気楼|しんきろう,北極星|ほっきょくせい,天の川|あまのがわ,彗星|すいせい|ほうき星,ドローン,人工衛星|じんこうえいせい,酸性雨|さんせいう,ワイヤレス充電|わいやれすじゅうでん,月食|げっしょく',
+        '名所・文化': '紫禁城|しきんじょう,ビッグベン,マチュピチュ,エベレスト,清水寺|きよみずでら,奈良の大仏|ならのだいぶつ|大仏,姫路城|ひめじじょう,門松|かどまつ,七夕|たなばた,節分|せつぶん,ひな祭り|ひなまつり,鯉のぼり|こいのぼり,お年玉|おとしだま,茶道|さどう|ちゃどう,生け花|いけばな,初詣|はつもうで',
+        'シチュエーション': 'スリ|すり,画面割れ|がめんわれ,圏外|けんがい,ずぶ濡れ|ずぶぬれ,二股|ふたまた,失恋|しつれん|ふられる,信号無視|しんごうむし,行列|ぎょうれつ,充電切れ|じゅうでんぎれ,終電を逃す|しゅうでんをのがす|終電,忘れ傘|わすれがさ,雨宿り|あまやどり',
+        '歴史・神話': '徳川家康|とくがわいえやす|家康,坂本龍馬|さかもとりょうま|龍馬,豊臣秀吉|とよとみひでよし|秀吉,土偶|どぐう,埴輪|はにわ,古墳|こふん,鶴の恩返し|つるのおんがえし,一寸法師|いっすんぼうし,さるかに合戦|さるかにがっせん,ウサギとカメ|うさぎとかめ,金の斧|きんのおの,ポセイドン,スパルタ,ジャンヌダルク,コロンブス' },
+    ],
+  };
   const hira = (s) => s.replace(/[ァ-ヶ]/g, ch => String.fromCharCode(ch.charCodeAt(0) - 0x60));
-  for (const lang of ['ko', 'ja']) MORE[lang].forEach((cats, lv) => { for (const [cat, str] of Object.entries(cats)) {
+  for (const more of [MORE, MORE2]) for (const lang of ['ko', 'ja']) more[lang].forEach((cats, lv) => { for (const [cat, str] of Object.entries(cats)) {
     const items = str.split(str.includes(',') ? ',' : ' ').map(x => x.trim()).filter(Boolean).map(x => { if (lang === 'ko') return x; const p = x.split('|'); return p.length === 1 ? [p[0], hira(p[0])] : p; });
     WORDS[lang][lv][cat] = (WORDS[lang][lv][cat] || []).concat(items);
   } });
@@ -218,6 +302,23 @@
   NG.bindLogo(document, () => room.leave());
   NG.mobileLayout('.tools, .quick'); NG.touchProfile(GAME);
 
+  // ───── 폰 배치: 버튼을 새로 만들지 않고 원래 버튼을 옮긴다(동작은 그대로). PC에서는 전부 상단바에 있다
+  const phone = matchMedia('(max-width: 760px)');
+  const TOP = ['codeChip', 'timeSet', 'startBtn', 'stopBtn', 'leaveBtn'].map(id => { const el = $(id), mark = document.createComment(id); el.before(mark); return [el, mark]; });
+  function place(playing) {
+    for (const [el, mark] of TOP) {
+      const inPanel = el.id === 'timeSet' || el.id === 'startBtn';
+      const to = !phone.matches ? null : inPanel ? $('setrow') : !playing ? null : el.id === 'codeChip' ? $('menuCode') : $('menu');
+      if (to ? el.parentNode !== to : el.previousSibling !== mark) { if (to) to.appendChild(el); else mark.after(el); }
+    }
+    const on = phone.matches && playing; $('menuWrap').classList.toggle('hidden', !on); if (!on) openMenu(false);
+  }
+  function openMenu(on) { $('menu').classList.toggle('hidden', !on); $('menuBtn').setAttribute('aria-expanded', String(on)); }
+  $('menuBtn').addEventListener('click', () => openMenu($('menu').classList.contains('hidden')));
+  document.addEventListener('pointerdown', (e) => { if (!$('menuWrap').contains(e.target)) openMenu(false); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') openMenu(false); });
+  phone.addEventListener('change', () => render());
+
   // ───── 정답/힌트
   const CHO = ['ㄱ','ㄲ','ㄴ','ㄷ','ㄸ','ㄹ','ㅁ','ㅂ','ㅃ','ㅅ','ㅆ','ㅇ','ㅈ','ㅉ','ㅊ','ㅋ','ㅌ','ㅍ','ㅎ'];
   const chosung = (ch) => { const c = ch.charCodeAt(0); return (c >= 0xAC00 && c <= 0xD7A3) ? CHO[Math.floor((c - 0xAC00) / 588)] : ch.toUpperCase(); };
@@ -228,7 +329,11 @@
     if (state.lang === 'ja') return chars.map((ch, i) => i === 0 ? ch : '');
     return chars.map(chosung);
   }
-  function renderHint(meta) { const w = $('word'); w.className = 'word'; w.innerHTML = ''; for (const ch of hintCells()) { const b = NG.el('span', 'box' + (ch ? ' filled' : ''), ch); w.appendChild(b); } w.appendChild(NG.el('span', 'meta', meta)); }
+  function renderHint(len) {
+    const w = $('word'), cells = hintCells(); w.className = 'word' + (cells.length > 5 ? ' long' : ''); w.innerHTML = '';
+    for (const ch of cells) w.appendChild(NG.el('span', 'box' + (ch ? ' filled' : ''), ch));
+    const m = NG.el('span', 'meta'); m.append(NG.el('span', 'n', `${t('chars', len)} · `), NG.el('span', '', catName(state.category)), NG.el('span', 'lv', ` · ${lvName(state.level)}`)); w.appendChild(m);
+  }
   const isAnswer = (text) => { const n = norm(text); return !!n && (state.accept || []).some(a => norm(a) === n); };
   const isClose = (text) => { const n = norm(text); return n.length >= 2 && (state.accept || []).some(a => norm(a).includes(n)); };
   const shownWord = () => state.lang === 'ja' && state.reading && norm(state.reading) !== norm(state.word) ? `${state.word}（${state.reading}）` : state.word;
@@ -236,7 +341,15 @@
   // ───── 그리기
   const cv = $('cv'), ctx = cv.getContext('2d');
   let strokes = [], color = COLORS[0], size = SIZES[1], drawing = false, cur = null, buf = [], flushT = null;
-  function redraw() { ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, cv.width, cv.height); for (const s of strokes) paint(s.pts, s.color, s.size); }
+  // 두 손가락 확대: 그리는 사람 화면에서만 바뀐다. 획은 항상 전체 그림 기준 좌표(0~1)로 저장·전송 → 보는 사람은 늘 전체 화면
+  const MAX_ZOOM = 5; let view = { z: 1, x: 0, y: 0 }, viewKey = '';   // x, y = 화면 왼쪽 위에 보이는 그림 위치(0~1)
+  function setView(z, x, y) {
+    z = Math.min(MAX_ZOOM, Math.max(1, z)); if (z < 1.03) z = 1; const max = 1 - 1 / z;
+    view = { z, x: Math.min(max, Math.max(0, x)), y: Math.min(max, Math.max(0, y)) };
+    $('zoomBtn').classList.toggle('hidden', z === 1); $('zoomBtn').textContent = `${z.toFixed(1)}x · ${t('zoomReset')}`; redraw();
+  }
+  $('zoomBtn').addEventListener('click', () => setView(1, 0, 0));
+  function redraw() { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, cv.width, cv.height); ctx.setTransform(view.z, 0, 0, view.z, -view.x * view.z * cv.width, -view.y * view.z * cv.height); for (const s of strokes) paint(s.pts, s.color, s.size); }
   function paint(pts, c, w) {
     if (!pts.length) return; ctx.strokeStyle = c; ctx.lineWidth = w; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
     ctx.beginPath(); ctx.moveTo(pts[0][0] * cv.width, pts[0][1] * cv.height);
@@ -244,7 +357,26 @@
     for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0] * cv.width, pts[i][1] * cv.height); ctx.stroke();
   }
   const clearBoard = () => { strokes = []; redraw(); };
-  const pos = (e) => { const r = cv.getBoundingClientRect(); return [Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)), Math.min(1, Math.max(0, (e.clientY - r.top) / r.height))]; };
+  const onScreen = (e) => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height]; };
+  const pos = (e) => { const [sx, sy] = onScreen(e); return [Math.min(1, Math.max(0, view.x + sx / view.z)), Math.min(1, Math.max(0, view.y + sy / view.z))]; };
+  // 화면에 닿은 손가락들. 두 번째 손가락이 닿으면 그리기를 멈추고 확대로 바꾼다. 모두 뗄 때까지는 다시 그려지지 않음
+  const fingers = new Map(); let pinch = null, unlockT = null;
+  function pinchFrom() { const [a, b] = [...fingers.values()]; return { d: Math.max(.02, Math.hypot(a[0] - b[0], (a[1] - b[1]) * cv.height / cv.width)), mx: (a[0] + b[0]) / 2, my: (a[1] + b[1]) / 2 }; }
+  function startPinch() {
+    if (drawing) {
+      const s = cur; stop();
+      if (Date.now() - s.t0 < 400) { strokes = strokes.filter(x => x !== s); for (const ref of s.refs) ref.remove().catch(() => {}); redraw(); }   // 확대하려다 찍힌 점은 지움
+    }
+    clearTimeout(unlockT); NG.layoutLock = true;
+    const g = pinchFrom(); pinch = { ...g, z: view.z, cx: view.x + g.mx / view.z, cy: view.y + g.my / view.z };
+  }
+  function movePinch() { const g = pinchFrom(), z = Math.min(MAX_ZOOM, Math.max(1, pinch.z * g.d / pinch.d)); setView(z, pinch.cx - g.mx / z, pinch.cy - g.my / z); }
+  function liftFinger(e) {
+    if (!fingers.delete(e.pointerId)) return;
+    if (drawing) { if (e.pointerId === cur.pid) stop(); return; }
+    if (!fingers.size && pinch) { pinch = null; unlockSoon(); }
+  }
+  const unlockSoon = () => { clearTimeout(unlockT); unlockT = setTimeout(() => { NG.layoutLock = false; }, 800); };
   // iOS 사파리는 touch-action만으로 스크롤이 완전히 안 막힐 때가 있어서 터치 이벤트도 직접 막는다
   const blockTouch = (e) => { if (canDraw()) e.preventDefault(); };
   for (const ev of ['touchstart', 'touchmove']) { cv.addEventListener(ev, blockTouch, { passive: false }); cv.parentElement.addEventListener(ev, (e) => { if (drawing) e.preventDefault(); }, { passive: false }); }
@@ -252,20 +384,27 @@
   cv.addEventListener('pointerdown', (e) => {
     if (!canDraw()) return;
     e.preventDefault();
-    NG.layoutLock = true;                                   // 그리는 동안 그림판 크기 고정
+    if (e.isPrimary) { fingers.clear(); pinch = null; }     // 놓친 '손 뗌' 이벤트가 있어도 새로 시작
+    fingers.set(e.pointerId, onScreen(e)); cv.setPointerCapture(e.pointerId);
+    if (fingers.size === 2) return startPinch();
+    if (fingers.size > 2 || pinch) return;
+    clearTimeout(unlockT); NG.layoutLock = true;                                   // 그리는 동안 그림판 크기 고정
     document.documentElement.classList.add('drawing');
-    cv.setPointerCapture(e.pointerId); drawing = true;
-    const p = pos(e); cur = { pts: [p], color, size }; strokes.push(cur); paint([p], color, size); buf = [p]; scheduleFlush();
+    drawing = true;
+    const p = pos(e); cur = { pts: [p], color, size, pid: e.pointerId, t0: Date.now(), refs: [] }; strokes.push(cur); paint([p], color, size); buf = [p]; scheduleFlush();
   });
-  cv.addEventListener('pointermove', (e) => { if (!drawing || !cur) return; const p = pos(e); paint([cur.pts[cur.pts.length - 1], p], color, size); cur.pts.push(p); buf.push(p); if (buf.length >= 40) flush(); });
-  const stop = () => { if (!drawing) return; drawing = false; flush(); cur = null; document.documentElement.classList.remove('drawing'); setTimeout(() => { NG.layoutLock = false; }, 800); };
-  cv.addEventListener('pointerup', stop); cv.addEventListener('pointercancel', stop);
+  cv.addEventListener('pointermove', (e) => {
+    if (fingers.has(e.pointerId)) fingers.set(e.pointerId, onScreen(e));
+    if (pinch) { if (fingers.size === 2) movePinch(); return; }
+    if (!drawing || !cur || e.pointerId !== cur.pid) return; const p = pos(e); paint([cur.pts[cur.pts.length - 1], p], color, size); cur.pts.push(p); buf.push(p); if (buf.length >= 40) flush(); });
+  const stop = () => { if (!drawing) return; drawing = false; flush(); cur = null; document.documentElement.classList.remove('drawing'); unlockSoon(); };
+  cv.addEventListener('pointerup', liftFinger); cv.addEventListener('pointercancel', liftFinger);
   function scheduleFlush() { if (!flushT) flushT = setTimeout(flush, 60); }
   function flush() {
     clearTimeout(flushT); flushT = null;
     if (!buf.length) { buf = cur ? [cur.pts[cur.pts.length - 1]] : []; return; }
     const pts = buf.map(p => [+p[0].toFixed(4), +p[1].toFixed(4)]);
-    room.ref.child('strokes').push({ by: NG.me.uid, round: state.round, pts, color, size }).catch(() => {});
+    const ref = room.ref.child('strokes').push({ by: NG.me.uid, round: state.round, pts, color, size }); ref.catch(() => {}); if (cur) cur.refs.push(ref);
     buf = cur ? [cur.pts[cur.pts.length - 1]] : []; if (drawing) scheduleFlush();
   }
   function renderTools() {
@@ -286,17 +425,17 @@
     timerEl.classList.remove('hot');
     if (state.phase === 'lobby') { $('roundPill').textContent = t('lobby'); timerEl.textContent = '--'; wordEl.textContent = ''; }
     else if (state.phase === 'end') { $('roundPill').textContent = t('end'); timerEl.textContent = '--'; wordEl.textContent = ''; }
-    else if (state.phase === 'pick') { NG.rich($('roundPill'), t('round', state.round + 1, state.totalRounds, drawerName)); NG.rich(timerEl, `⏱ ${state.timeLeft}`); wordEl.className = 'word'; wordEl.textContent = t('picking'); }
+    else if (state.phase === 'pick') { NG.rich($('roundPill'), t(phone.matches ? 'roundShort' : 'round', state.round + 1, state.totalRounds, drawerName)); NG.rich(timerEl, `⏱ ${state.timeLeft}`); wordEl.className = 'word'; wordEl.textContent = t('picking'); }
     else {
-      NG.rich($('roundPill'), t('round', state.round + 1, state.totalRounds, drawerName));
+      NG.rich($('roundPill'), t(phone.matches ? 'roundShort' : 'round', state.round + 1, state.totalRounds, drawerName));
       timerEl.classList.remove('x'); NG.rich(timerEl, state.phase === 'draw' ? `⏱ ${NG.fmtTime(state.timeLeft)}` : t('answerTag'));
       timerEl.classList.toggle('hot', state.phase === 'draw' && state.timeLeft <= 10);
       const len = [...norm(state.lang === 'ja' ? (state.reading || state.word) : state.word)].length;
       if (amDrawer() || state.phase === 'reveal') { wordEl.className = 'word secret'; wordEl.textContent = shownWord(); }
-      else renderHint(`${t('chars', len)} · ${catName(state.category)} · ${lvName(state.level)}`);
+      else renderHint(len);
     }
     const banner = $('banner'), h2 = banner.querySelector('h2'), bt = $('bannerText'); banner.classList.remove('hidden');
-    if (state.phase === 'lobby') { h2.textContent = act.length < 2 ? t('waitFriends') : t('ready'); bt.textContent = act.length < 2 ? t('shareCode', code) : (room.isHost ? t('pressStart') : t('waitHost', room.nameOf(room.hostId()))); }
+    if (state.phase === 'lobby') { h2.textContent = act.length < 2 ? t('waitFriends') : t('ready'); bt.textContent = act.length < 2 ? t('shareCode', code) : (room.isHost ? t(phone.matches ? 'setTime' : 'pressStart') : t('waitHost', room.nameOf(room.hostId()))); }
     else if (state.phase === 'pick') {
       const pk = amDrawer() ? state.round + '|' + state.candidates.map(c => c.word).join() : '';
       if (pk && render._pk === pk && $('pickNote')) $('pickNote').textContent = t('pickNote', state.timeLeft);   // 버튼은 그대로 두고 남은 시간만 갱신
@@ -323,9 +462,10 @@
     const ph = amDrawer() ? t('phNoHint') : (state.phase === 'draw' ? t('phAnswer') : t('phChat'));
     $('chatInput').placeholder = $('quickInput').placeholder = ph; $('chatInput').disabled = $('quickInput').disabled = !amPlayer && state.phase === 'draw';
     document.body.classList.toggle('can-draw', canDraw());
-    document.body.classList.toggle('playing', state.phase === 'draw' || state.phase === 'pick' || state.phase === 'reveal');
+    document.body.classList.toggle('playing', !inLobby); place(!inLobby);
     NG.layoutHold = state.phase === 'draw' || state.phase === 'pick' || state.phase === 'reveal';   // 게임 중엔 그림판 크기 유지
     renderTools();
+    const vk = canDraw() ? 'r' + state.round : ''; if (vk !== viewKey) { viewKey = vk; fingers.clear(); pinch = null; setView(1, 0, 0); }   // 내 차례가 바뀌면 전체 보기로
     // 단계가 바뀔 때(도구가 생기거나 사라질 때) 한 번만 크기를 다시 맞추고, 그 단계 안에서는 고정
     const lkey = state.phase + '|' + canDraw();
     if (NG.syncLayout) NG.syncLayout(lkey !== render._lkey); render._lkey = lkey;
