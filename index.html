@@ -455,7 +455,7 @@
   const rankLast = {}, rankList = (k) => NG.GAMES.filter(g => g.rank && g.type === k), pickRank = (id) => { rankGame = id; renderRankTabs(); loadRank(); };
   document.querySelectorAll('#rankTypes button').forEach(b => b.addEventListener('click', () => pickRank(rankLast[b.dataset.k] || rankList(b.dataset.k)[0].id)));   // 종류를 누르면 그 종류에서 마지막에 본 게임
   const showRankTab = () => { const w = $('rankTabs'), on = w.querySelector('.on'); if (on) w.scrollLeft = on.offsetLeft - w.offsetLeft - (w.clientWidth - on.offsetWidth) / 2; };   // 고른 게임이 보이게 옆으로 넘김
-  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => showRankTab());   // 폰트가 늦게 오면 버튼 폭이 달라짐
+  if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', () => showRankTab());   // 폰트가 늦게 오면 버튼 폭이 달라짐
   function renderRankTabs() {
     const w = $('rankTabs'); w.innerHTML = '';
     const kind = NG.game(rankGame).type; rankLast[kind] = rankGame;
