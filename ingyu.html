@@ -106,6 +106,8 @@
     .acts.chatonly .row { display: none; }
   }
   @media (max-width: 760px) { .rside { display: flex; flex-direction: column; gap: 18px; width: 100%; max-width: 560px; margin: 0 auto; padding: 0 15px 14px; } }
+  /* 폰: 주제어를 쓰는 동안(키보드 열림)에는 입력칸만 보이게 */
+  body.wordkb #pin, body.wordkb #acts { display: none; }
   .big-ic { animation: bob 1s steps(2) infinite; }
   .acts { position: sticky; bottom: 0; z-index: 5; background: var(--bg); padding-top: 10px; padding-bottom: calc(12px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 12px; }
   #btns { display: flex; gap: 12px; padding: 0 3px; }
@@ -227,6 +229,7 @@
     push({ phase: 'play', w, turn: order()[0], turnNo: 1, timeLeft: TURN, done: [] }, { type: 'start' });
   }
   // 게임 중단(방장): 대기실로 돌아가고 이 판은 랭킹·뱃지를 기록하지 않음 (카테고리는 유지)
+  const topMenu = NG.topMenu();
   const stopper = NG.bindStop(room, { btn: $('stopBtn'), playing: () => state.phase === 'set' || state.phase === 'play',
     stop: (keep) => { for (const p of ['words', 'turnq', 'ans', 'act', 'qlog']) room.ref.child(p).remove().catch(() => {}); push({ ...fresh(), ...keep, cat: state.cat || '', ev: state.ev || { n: 0 } }); } });
   function advance(st, ev) {
@@ -313,11 +316,18 @@
   }
   $('inp').addEventListener('input', () => { if (curMode() === 'guess') { const el = $('inp'), v = el.value.replace(/\s+/g, ''); if (v !== el.value) el.value = v; } });
 
+  // 주제어를 쓰는 동안 키보드가 열려 있으면 위 카드와 아래 버튼을 숨긴다. 저장 버튼을 누르는 순간 화면이 움직이지 않게 조금 늦게 되돌린다
+  let kbOpen = false, kbT = null;
+  const wordKb = () => { clearTimeout(kbT); const on = kbOpen && !!document.activeElement && document.activeElement.id === 'wordInp', cl = document.body.classList;
+    if (on) { if (!cl.contains('wordkb')) { cl.add('wordkb'); window.scrollTo({ top: 0 }); } } else kbT = setTimeout(() => cl.remove('wordkb'), 200); };
+  NG.watchKeyboard((on) => { kbOpen = on; wordKb(); });
+  document.addEventListener('focusin', wordKb); document.addEventListener('focusout', () => setTimeout(wordKb));
+
   // ───── 화면 (구역별로 내용이 바뀔 때만 다시 그림 → 입력 중인 글자가 지워지지 않음)
   function draw(id, key, fn) { if (keys[id] === key) return; keys[id] = key; const el = $(id); el.innerHTML = ''; fn(el); }
   function render() {
     const st = state, ph = st.phase, o = order(), d = done(), list = room.playerList(), host = room.isHost;
-    stopper.sync(st);
+    stopper.sync(st); topMenu.sync(st.phase !== 'lobby' && st.phase !== 'end');
     if (tkey() !== lastTurnKey) { lastTurnKey = tkey(); mode = 'chat'; }
     $('catPill').classList.toggle('hidden', !st.cat || ph === 'lobby'); $('catPill').textContent = st.cat || '';
     const m = curMode(); const inp = $('inp');

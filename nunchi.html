@@ -124,6 +124,7 @@
     room.pushState({ ...fresh(), gid, cands: room.active().map(p => p.id), startAt, endAt: startAt + LIMIT, phase: 'play' });
   }
   // 게임 중단(방장): 대기실로 돌아가고 이 판은 랭킹·뱃지를 기록하지 않음
+  const topMenu = NG.topMenu();
   const stopper = NG.bindStop(room, { btn: $('stopBtn'), playing: () => state.phase === 'play',
     stop: (keep) => { room.ref.child('press').remove().catch(() => {}); myPress = 0; room.pushState({ ...fresh(), ...keep }); } });
   function finish(st, losers, reason, gs, col = []) {
@@ -168,7 +169,7 @@
   }
   function render(force) {
     const st = state, ph = st.phase;
-    stopper.sync(st);
+    stopper.sync(st); topMenu.sync(st.phase !== 'lobby' && st.phase !== 'end');
     const key = [ph, st.gid, cdLeft(), !!myPress, pressedCount(), room.playerList().map(p => p.id).join(','), room.isHost, NG.ui].join('|');
     if (!force && key === lastKey) { tick(); return; }
     lastKey = key;

@@ -192,6 +192,15 @@ input::placeholder { color: #6d6392; }
   .banner p { font-size: 12px; }
   .banner .big { font-size: 32px; }
 }
+/* 폰에서 게임 중일 때 상단바 메뉴 (NG.topMenu) */
+.tmenu { position: relative; z-index: 2; }
+.top .tmenu > button { min-height: 40px; margin: 0; padding: 8px 12px; font-size: 13px; }
+.tmenu-box { position: absolute; right: 0; top: calc(100% + 12px); width: 190px; padding: 14px; display: flex; flex-direction: column; gap: 14px; }
+.tmenu-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 13px; color: var(--muted); }
+.top .tmenu-box .code-chip { padding: 9px 12px; font-size: 15px; }
+.top .tmenu-box button { width: 100%; min-height: 44px; margin: 0; font-size: 13px; justify-content: center; }
+.top.inmenu .logo-t { display: none; }
+.top.inmenu h1 { white-space: nowrap; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; } }
 
 /* 도트 스크롤바: 얇고 각진 보라 막대, 어두운 트랙, 화살표 없음 */

@@ -70,8 +70,11 @@
   .dot.play { background: var(--pink); }
   .empty { color: var(--muted); font-size: 13px; padding: 22px 16px; text-align: center; background: var(--panel); line-height: 1.7; --bc: var(--line); }
   .tabs { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 18px; padding: 3px; }
+  .rjump { position: static; margin-bottom: 6px; padding-top: 3px; }
   .tabs button { padding: 7px 12px; font-size: 13px; min-height: 38px; display: inline-flex; align-items: center; }
   .tabs button.on { background: var(--yellow); color: #1a1426; }
+  /* 폰: 게임 버튼은 옆으로 넘기는 한 줄 */
+  @media (max-width: 760px) { .tabs { flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; padding-bottom: 10px; margin-bottom: 8px; } .tabs::-webkit-scrollbar { display: none; } .tabs button { flex-shrink: 0; min-height: 44px; margin: 0; } }
   .rank { display: flex; flex-direction: column; gap: 12px; padding: 3px; }
   .rrow { display: grid; grid-template-columns: 30px 32px minmax(0,1fr) auto; align-items: center; gap: 10px; background: var(--panel); padding: 7px 12px; font-size: 14px; --bc: var(--panel); }
   .rrow.me { --bc: var(--purple); background: #2a2148; }
@@ -131,7 +134,7 @@
     .ltabs button { flex-direction: column; gap: 3px; font-size: 12px; padding: 6px 4px; min-height: 52px; }
     .ltabs .badge { position: absolute; margin: -34px 0 0 30px; }
     .ltabs button { position: relative; }
-    .lwrap { grid-template-columns: 1fr; gap: 18px; }
+    .lwrap { grid-template-columns: minmax(0, 1fr); gap: 18px; }
     .online { position: static; order: -1; padding: 10px 12px; }
     .online h3 { margin-bottom: 0; }
     .online:not(.fold) h3 { margin-bottom: 10px; }
@@ -219,6 +222,11 @@
   </div>
 
   <div class="sec hidden" id="sec-rank">
+    <div class="gjump rjump" id="rankTypes">
+      <button type="button" data-k="multi"><i data-ic="people" data-size="20"></i><span data-t="jMulti"></span></button>
+      <button type="button" data-k="duel"><i data-ic="vs" data-size="16"></i><span data-t="jDuel"></span></button>
+      <button type="button" data-k="solo"><i data-ic="star" data-size="20"></i><span data-t="jSolo"></span></button>
+    </div>
     <div class="tabs" id="rankTabs"></div>
     <div class="rank" id="rank"></div>
   </div>
@@ -358,7 +366,7 @@
   let tab = 'games'; try { tab = sessionStorage.getItem('dm-tab') || 'games'; } catch {}
   function showTab(name) { tab = name; try { sessionStorage.setItem('dm-tab', name); } catch {} document.querySelectorAll('#ltabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === name)); for (const k of ['games', 'rooms', 'rank']) $('sec-' + k).classList.toggle('hidden', k !== name); if (name === 'rank') loadRank(); if (name === 'games') spy(); }
   document.querySelectorAll('#ltabs button').forEach(b => b.addEventListener('click', () => { showTab(b.dataset.tab); window.scrollTo({ top: 0 }); }));
-  let roomsOff = null, rankGame = NG.GAMES[0].id;
+  let roomsOff = null, rankGame = NG.GAMES.find(g => g.rank).id;
   function showLobby(quiet) {
     $('lobby').classList.remove('hidden');
     $('meChip').innerHTML = NG.avatarSVG(NG.me.av, 28) + `<span>${escapeHtml(NG.me.name)}</span>`;
@@ -444,12 +452,20 @@
   $('codeInput').addEventListener('keydown', e => { if (e.key === 'Enter') tryJoin(); });
 
   // ── 랭킹
+  const rankLast = {}, rankList = (k) => NG.GAMES.filter(g => g.rank && g.type === k), pickRank = (id) => { rankGame = id; renderRankTabs(); loadRank(); };
+  document.querySelectorAll('#rankTypes button').forEach(b => b.addEventListener('click', () => pickRank(rankLast[b.dataset.k] || rankList(b.dataset.k)[0].id)));   // 종류를 누르면 그 종류에서 마지막에 본 게임
+  const showRankTab = () => { const w = $('rankTabs'), on = w.querySelector('.on'); if (on) w.scrollLeft = on.offsetLeft - w.offsetLeft - (w.clientWidth - on.offsetWidth) / 2; };   // 고른 게임이 보이게 옆으로 넘김
+  if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', () => showRankTab());   // 폰트가 늦게 오면 버튼 폭이 달라짐
   function renderRankTabs() {
     const w = $('rankTabs'); w.innerHTML = '';
-    for (const g of NG.GAMES.filter(g => g.rank)) { const b = NG.el('button', g.id === rankGame ? 'on' : ''); b.innerHTML = `${NG.icon(g.icon, 16)}${(g.rankName || g.name)[NG.ui]}`; b.addEventListener('click', () => { rankGame = g.id; renderRankTabs(); loadRank(); }); w.appendChild(b); }
+    const kind = NG.game(rankGame).type; rankLast[kind] = rankGame;
+    document.querySelectorAll('#rankTypes button').forEach(b => b.classList.toggle('on', b.dataset.k === kind));
+    for (const g of rankList(kind)) { const b = NG.el('button', g.id === rankGame ? 'on' : ''); b.innerHTML = `${NG.icon(g.icon, 16)}${(g.rankName || g.name)[NG.ui]}`; b.addEventListener('click', () => { pickRank(g.id); }); w.appendChild(b); }
+    showRankTab();
   }
   let rankReq = 0;
   async function loadRank() {
+    showRankTab();
     const req = ++rankReq, g = NG.game(rankGame), w = $('rank'); w.innerHTML = '';   // 탭을 빠르게 바꾸면 늦게 도착한 이전 목록은 버린다
     const field = g.rank.field, asc = !!g.rank.asc;
     let rows, mineRow = null;

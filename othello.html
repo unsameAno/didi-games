@@ -11,10 +11,11 @@
 <link rel="stylesheet" href="common.css">
 <style>
   /* 오델로 — 8×8, 돌이 많은 쪽이 승리, 둘 곳이 없으면 자동 패스 */
-  .bd8 { width: min(100%, 480px, calc(100dvh - 310px)); min-width: 300px; margin: 0 auto; aspect-ratio: 1; touch-action: manipulation; cursor: pointer; user-select: none; -webkit-user-select: none; --bc: var(--ink); --dc: var(--ink); --dp: 8px; }
+  .bd8 { width: min(100%, 480px, calc(100dvh - 330px)); min-width: 220px; margin: 0 auto; aspect-ratio: 1; touch-action: manipulation; cursor: pointer; user-select: none; -webkit-user-select: none; --bc: var(--ink); --dc: var(--ink); --dp: 8px; }
   .bd8 svg { width: 100%; height: 100%; display: block; } .bd8.off { cursor: default; }
   .acts { flex-wrap: wrap; gap: 8px 14px; } .acts .msg2 { flex: 1 0 100%; padding: 0 4px; } .acts .two { flex: 1 0 100%; display: flex; gap: 14px; } .acts .two button { font-size: 14px; padding: 12px 6px; min-height: 44px; }
   .wrap { gap: 16px; padding-top: 16px; } .stn { width: 16px; height: 16px; flex-shrink: 0; } .vs .sb b { font-size: 15px; color: var(--yellow); font-variant-numeric: tabular-nums; }
+  @media (max-height: 640px) and (max-width: 639px) { .bd8 { width: min(100%, calc(100dvh - 286px)); } .acts { gap: 5px 14px; } .acts .msg2 { padding: 0 4px; } .acts .two button { padding: 8px 6px; } }
   /* 뒤집기: 옛 돌이 납작해지고 새 돌이 펴진다 */
   .fo, .fn { transform-box: fill-box; transform-origin: center; }
   .fo { animation: flipOld .36s linear both; } .fn { animation: flipNew .36s linear both; }

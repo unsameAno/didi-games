@@ -52,6 +52,13 @@
   .pc .mk { position: absolute; top: -6px; right: -4px; display: flex; gap: 1px; }
   .pc .mk .px { box-shadow: 0 0 0 2px var(--pink); background: var(--ink); }
   .pc .vt { position: absolute; top: -7px; left: -4px; font-size: 12px; font-weight: 700; background: var(--yellow); color: #1a1426; padding: 1px 5px; }
+  /* 폰: 게임 중에는 모두가 한 화면에 보이게 (10명부터 4열) */
+  #view:empty { display: none; }
+  @media (max-width: 760px) {
+    .head .top.inmenu + #pin { margin-top: 12px; }
+    .grid.many { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px 9px; } .grid.many .pc { padding: 7px 3px 5px; }
+    .grid.max { gap: 10px 9px; } .grid.max .pc { padding: 4px 3px; gap: 1px; } .grid.max .pc > .px { width: 26px !important; height: 26px !important; } .grid.max .pc > .px svg { width: 26px; height: 26px; }
+  }
   /* 설정 */
   .setbox { display: flex; flex-direction: column; gap: 14px; padding: 14px; }
   .setbox h4 { font-size: 12px; color: var(--muted); }
@@ -320,6 +327,7 @@
     push({ ...st, phase: 'morning', day: nd, alive: al2, ann: announce(st, items), used, contact, seen, pub, info, seduced: '', winner, next: winner ? 'end' : 'day', timeLeft: sec(10) });
   }
   // 게임 중단(방장): 대기실로 돌아가고 이 판은 랭킹·뱃지를 기록하지 않음 (역할 설정은 유지)
+  const topMenu = NG.topMenu({ tools: ['voiceBtn', 'bgmBtn'] });
   const stopper = NG.bindStop(room, { btn: $('stopBtn'), playing: () => state.phase !== 'lobby' && state.phase !== 'end',
     stop: (keep) => { for (const p of ['nact', 'vote', 'mchat']) room.ref.child(p).remove().catch(() => {}); push({ ...fresh(), ...keep, cfg: { ...cfg() } }); },
     onStopped: () => { try { speechSynthesis.cancel(); } catch {} showRole = false; } });
@@ -408,7 +416,7 @@
 
   function render() {
     const st = state, ph = st.phase, c = cfg(), list = room.playerList(), host = room.isHost, n = room.active().length, mine = myRole(), aliveMe = isAlive(me()), playing = inGame();
-    stopper.sync(st);
+    stopper.sync(st); topMenu.sync(st.phase !== 'lobby' && st.phase !== 'end');
     const acting = canAct(), mafView = ph === 'night' && aliveMe && mafKnown(me()) && (curStep() === 'mafia' || curStep() === 'all');
     const eyes = ph === 'night' && playing && aliveMe && !acting && !mafView;
     document.body.classList.toggle('night', ph === 'night'); document.body.classList.toggle('eyes', eyes);
@@ -476,7 +484,7 @@
     const ids = ph === 'lobby' ? list.map(p => p.id) : order(), p = picksOf(), v = votes[dkey()] || {}, iVoted = myVoteKey === dkey() || !!v[me()];
     const showMk = ph === 'night' && (mafView || (acting && mine === 'mafia') || !aliveMe || !playing);
     draw('stat', ['s', ph, st.gid, st.day, st.step, ids.join(','), alive().join(','), pk, sel, iVoted, acting, pickOf(me()), showMk ? JSON.stringify(p) : '', ph === 'vote' ? Object.keys(v).length : '', JSON.stringify(st.contact || {}), JSON.stringify(st.pub || {}), JSON.stringify((st.seen || {})[me()] || {}), room.hostId(), NG.ui].join('|'), (el) => {
-      const g = NG.el('div', 'grid');
+      const g = NG.el('div', 'grid' + (ph === 'lobby' || ids.length < 10 ? '' : ids.length < 13 ? ' many' : ' many max'));
       for (const id of ids) {
         const dead = ph !== 'lobby' && !isAlive(id), k = ph === 'lobby' ? '' : known(id), my = pickOf(me());
         const can = (ph === 'vote' && aliveMe && !iVoted && !dead && id !== me()) || (acting && canTarget(id));

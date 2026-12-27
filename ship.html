@@ -13,11 +13,12 @@
   /* 배틀십 — 8×8 바다에 배 4척을 숨기고 번갈아 쏘기 */
   .wrap { gap: 14px; padding-top: 14px; padding-bottom: 8px; }
   .sea { width: 100%; aspect-ratio: 1; --bc: var(--ink); --dc: var(--ink); --dp: 7px; user-select: none; -webkit-user-select: none; position: relative; } .sea svg { width: 100%; height: 100%; display: block; }
-  .sea.place { touch-action: none; cursor: grab; max-width: min(400px, calc(100dvh - 330px)); min-width: 260px; margin: 0 auto; } .sea.aim { cursor: crosshair; touch-action: manipulation; }
+  .sea.place { touch-action: none; cursor: grab; max-width: min(400px, calc(100dvh - 350px)); min-width: 220px; margin: 0 auto; } .sea.aim { cursor: crosshair; touch-action: manipulation; }
   .field2 { display: flex; flex-direction: column; gap: 14px; align-items: center; } .foeS { width: min(100%, 384px, calc(100dvh - 400px)); min-width: 264px; } .meS { width: clamp(128px, calc(100dvh - 696px), 192px); }
   .cap { font-size: 13px; font-weight: 700; color: var(--muted); text-align: center; margin-bottom: 9px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .cap.on { color: var(--yellow); }
   .low { display: flex; justify-content: center; align-items: center; gap: 18px; width: 100%; } .fleet { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; } .fleet svg { display: block; } .fleet .dead { opacity: .28; }
   @media (max-height: 700px) and (max-width: 639px) { .foeS { width: 240px; min-width: 0; } .meS { width: 104px; } .field2 { gap: 11px; } .fleet { gap: 3px; } }
+  @media (max-height: 640px) and (max-width: 639px) { .sea.place { max-width: calc(100dvh - 300px); } .foeS { width: min(240px, calc(100dvh - 350px)); } .meS { width: 84px; } .field2 { gap: 8px; } .cap { margin-bottom: 6px; } .fleet { gap: 1px; } }
   .ends { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; padding: 3px; }
   @media (min-width: 640px) { .field2 { flex-direction: row; justify-content: center; align-items: center; gap: 28px; } .foeS { width: min(340px, calc(100dvh - 330px)); } .low { width: auto; flex-direction: column; } .meS { width: 192px; } }
 </style>
